@@ -379,25 +379,29 @@ function handleCheckout(e) {
   const deliveryFee = subtotal >= CONFIG.freeDeliveryThreshold ? 0 : CONFIG.deliveryFee;
   const total = subtotal + deliveryFee;
   
-  let message = `*🛍️ Novo Pedido - Natura & Avon*%0A%0A`;
-  message += `*Cliente:* ${name}%0A`;
-  message += `*Telefone:* ${phone}%0A`;
-  message += `*Endereço:* ${address}%0A%0A`;
-  
-  message += `*📦 Produtos:*%0A`;
-  cart.forEach(item => {
-    message += `- ${item.product.name} (${item.quantity}x) = ${formatPrice(item.product.price * item.quantity)}%0A`;
-  });
-  
-  message += `%0A*💰 Resumo:*%0A`;
-  message += `Subtotal: ${formatPrice(subtotal)}%0A`;
-  message += `Taxa de entrega: ${deliveryFee === 0 ? 'GRÁTIS' : formatPrice(deliveryFee)}%0A`;
-  message += `*Total: ${formatPrice(total)}*%0A%0A`;
-  
-  message += `*💳 Forma de pagamento:* ${paymentLabels[payment]}%0A%0A`;
-  message += `Aguardo confirmação do pedido! 💕`;
-  
-  const whatsappUrl = `https://wa.me/${CONFIG.whatsappNumber}?text=${message}`;
+  const message = [
+    '*🛍️ Novo Pedido - Natura & Avon*',
+    '',
+    `*Cliente:* ${name}`,
+    `*Telefone:* ${phone}`,
+    `*Endereço:* ${address}`,
+    '',
+    '*📦 Produtos:*',
+    ...cart.map(item =>
+      `- ${item.product.name} (${item.quantity}x) = ${formatPrice(item.product.price * item.quantity)}`
+    ),
+    '',
+    '*💰 Resumo:*',
+    `Subtotal: ${formatPrice(subtotal)}`,
+    `Taxa de entrega: ${deliveryFee === 0 ? 'GRÁTIS' : formatPrice(deliveryFee)}`,
+    `*Total: ${formatPrice(total)}*`,
+    '',
+    `*💳 Forma de pagamento:* ${paymentLabels[payment]}`,
+    '',
+    'Aguardo confirmação do pedido! 💕',
+  ].join('\n');
+
+  const whatsappUrl = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`;
   
   // Limpa o carrinho
   cart = [];
