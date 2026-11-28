@@ -162,5 +162,75 @@ export default async function handler(req, res) {
       return;
     }
   }
+  if (method === 'PUT') {
+    const id = req.query?.id;
+    if (!id) {
+      res.status(400).json({ ok: false, message: 'ID do produto obrigatório' });
+      return;
+    }
+    try {
+      const data = await parseJson(req);
+      await ensureTable();
+      const updatedAt = Date.now();
+      const { rows } = await sql`
+        UPDATE products SET
+          name = ${data.name},
+          description = ${data.description},
+          price = ${data.price},
+          stock = ${data.stock},
+          category = ${data.category},
+          brand = ${data.brand},
+          image = ${data.image},
+          is_available = ${!!data.isAvailable},
+          updated_at = ${updatedAt}
+        WHERE id = ${id}
+        RETURNING
+          id,
+          name,
+          description,
+          price,
+          stock,
+          category,
+          brand,
+          image,
+          is_available AS "isAvailable",
+          created_at AS "createdAt",
+          updated_at AS "updatedAt"
+      `;
+      if (!rows.length) {
+        res.status(404).json({ ok: false, message: 'Produto não encontrado' });
+        return;
+      }
+      res.status(200).json({ ok: true, item: rows[0] });
+      return;
+    } catch {
+      res.status(500).json({ ok: false, message: 'Falha ao atualizar produto' });
+      return;
+    }
+  }
+  if (method === 'DELETE') {
+    const id = req.query?.id;
+    if (!id) {
+      res.status(400).json({ ok: false, message: 'ID do produto obrigatório' });
+      return;
+    }
+    try {
+      await ensureTable();
+      const { rows } = await sql`
+        DELETE FROM products
+        WHERE id = ${id}
+        RETURNING id
+      `;
+      if (!rows.length) {
+        res.status(404).json({ ok: false, message: 'Produto não encontrado' });
+        return;
+      }
+      res.status(200).json({ ok: true });
+      return;
+    } catch {
+      res.status(500).json({ ok: false, message: 'Falha ao excluir produto' });
+      return;
+    }
+  }
   res.status(405).json({ ok: false, message: 'Método não permitido' });
 }

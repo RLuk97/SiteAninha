@@ -585,7 +585,7 @@ async function handleProductFormSubmit(e) {
   
   try {
     if (editingProductId) {
-      const res = await fetch(`/api/products/${editingProductId}`, {
+      const res = await fetch(`/api/products?id=${encodeURIComponent(editingProductId)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(productData),
@@ -596,7 +596,7 @@ async function handleProductFormSubmit(e) {
         if (index !== -1) products[index] = data.item;
         showNotification('Produto atualizado!');
       } else {
-        throw new Error('Falha ao atualizar');
+        throw new Error(data?.message || 'Falha ao atualizar');
       }
     } else {
       const res = await fetch('/api/products', {
@@ -609,18 +609,23 @@ async function handleProductFormSubmit(e) {
         products.unshift(data.item);
         showNotification('Produto criado!');
       } else {
-        throw new Error('Falha ao criar');
+        throw new Error(data?.message || 'Falha ao criar');
       }
     }
-  } catch {
+  } catch (error) {
+    if (navigator.onLine) {
+      const message = error instanceof Error ? error.message : 'Erro inesperado';
+      showNotification(`Não foi possível salvar no servidor: ${message}`, 'error');
+      return;
+    }
     if (editingProductId) {
       const index = products.findIndex(p => p.id === editingProductId);
       if (index !== -1) products[index] = { ...products[index], ...productData };
-      showNotification('Atualizado (offline)');
+      showNotification('Salvo apenas neste dispositivo (sem conexão).', 'warning');
     } else {
       const newProduct = { id: Date.now().toString(), ...productData };
       products.unshift(newProduct);
-      showNotification('Criado (offline)');
+      showNotification('Salvo apenas neste dispositivo (sem conexão).', 'warning');
     }
   }
   
@@ -634,9 +639,17 @@ async function handleProductFormSubmit(e) {
 async function deleteProduct(productId) {
   if (!confirm('Tem certeza que deseja excluir este produto?')) return;
   try {
-    const res = await fetch(`/api/products/${productId}`, { method: 'DELETE' });
-    if (!res.ok) throw new Error('Falha ao excluir');
-  } catch {}
+    const res = await fetch(`/api/products?id=${encodeURIComponent(productId)}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (!res.ok || !data?.ok) throw new Error(data?.message || 'Falha ao excluir');
+  } catch (error) {
+    if (navigator.onLine) {
+      const message = error instanceof Error ? error.message : 'Erro inesperado';
+      showNotification(`Não foi possível excluir no servidor: ${message}`, 'error');
+      return;
+    }
+    showNotification('Excluído apenas neste dispositivo (sem conexão).', 'warning');
+  }
   products = products.filter(p => p.id !== productId);
   saveProducts();
   renderProducts();
