@@ -217,7 +217,8 @@ export default async function handler(req, res) {
       }
       res.status(200).json({ ok: true, item: rows[0] });
       return;
-    } catch {
+    } catch (error) {
+      console.error('Failed to update product', error);
       res.status(500).json({ ok: false, message: 'Falha ao atualizar produto' });
       return;
     }
@@ -241,7 +242,8 @@ export default async function handler(req, res) {
       }
       res.status(200).json({ ok: true });
       return;
-    } catch {
+    } catch (error) {
+      console.error('Failed to delete product', error);
       res.status(500).json({ ok: false, message: 'Falha ao excluir produto' });
       return;
     }
