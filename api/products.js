@@ -105,6 +105,20 @@ async function listProducts() {
 }
 
 function parseJson(req) {
+  if (req.body !== undefined) {
+    try {
+      if (typeof req.body === 'string') {
+        return Promise.resolve(req.body ? JSON.parse(req.body) : {});
+      }
+      if (Buffer.isBuffer(req.body)) {
+        return Promise.resolve(req.body.length ? JSON.parse(req.body.toString('utf8')) : {});
+      }
+      return Promise.resolve(req.body || {});
+    } catch (error) {
+      return Promise.reject(error);
+    }
+  }
+
   return new Promise((resolve, reject) => {
     const chunks = [];
     req.on('data', c => chunks.push(c));
