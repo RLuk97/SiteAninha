@@ -4,6 +4,7 @@ let cart = [];
 let currentCategory = 'all';
 let currentSlide = 0;
 let editingProductId = null;
+const legacySeedProductIds = new Set(['1', '2', '3', '4', '5', '6', '7', '8']);
 
 // Inicialização
 document.addEventListener('DOMContentLoaded', async () => {
@@ -26,8 +27,21 @@ async function initProducts() {
     }
   } catch {}
   const stored = localStorage.getItem('natura_products');
-  products = stored ? JSON.parse(stored) : [...defaultProducts];
+  if (!stored) {
+    products = [...defaultProducts];
+  } else {
+    const storedProducts = JSON.parse(stored);
+    const defaultProductIds = new Set(defaultProducts.map(product => product.id));
+    const customProducts = storedProducts.filter(product =>
+      !legacySeedProductIds.has(product.id) && !defaultProductIds.has(product.id)
+    );
+    products = [
+      ...defaultProducts.map(product => storedProducts.find(item => item.id === product.id) || product),
+      ...customProducts,
+    ];
+  }
   saveProducts();
+}
 
 function saveProducts() {
   localStorage.setItem('natura_products', JSON.stringify(products));
@@ -176,9 +190,13 @@ function getStockText(product) {
 function initCart() {
   const stored = localStorage.getItem('natura_cart');
   if (stored) {
-    cart = JSON.parse(stored);
+    const productById = new Map(products.map(product => [product.id, product]));
+    cart = JSON.parse(stored)
+      .filter(item => productById.has(item.product?.id))
+      .map(item => ({ ...item, product: productById.get(item.product.id) }))
+      .filter(item => item.quantity > 0);
   }
-  updateCartUI();
+  saveCart();
 }
 
 function saveCart() {
