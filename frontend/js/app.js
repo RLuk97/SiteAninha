@@ -4,6 +4,9 @@ let cart = [];
 let currentCategory = 'all';
 let currentSlide = 0;
 let editingProductId = null;
+let imageUploadPromise = Promise.resolve();
+let imageUploadFailed = false;
+let imageUploadVersion = 0;
 const legacySeedProductIds = new Set(['1', '2', '3', '4', '5', '6', '7', '8']);
 
 // Inicialização
@@ -511,6 +514,7 @@ function renderAdminProducts() {
 }
 
 function showAddProductForm() {
+  resetImageUpload();
   editingProductId = null;
   document.getElementById('productFormTitle').textContent = 'Novo Produto';
   document.getElementById('editProductId').value = '';
@@ -540,6 +544,7 @@ function editProduct(productId) {
   const product = products.find(p => p.id === productId);
   if (!product) return;
   
+  resetImageUpload();
   editingProductId = productId;
   document.getElementById('productFormTitle').textContent = 'Editar Produto';
   document.getElementById('editProductId').value = productId;
@@ -571,6 +576,16 @@ function closeProductForm() {
 
 async function handleProductFormSubmit(e) {
   e.preventDefault();
+
+  let submittedUploadVersion;
+  do {
+    submittedUploadVersion = imageUploadVersion;
+    await imageUploadPromise;
+  } while (submittedUploadVersion !== imageUploadVersion);
+  if (imageUploadFailed) {
+    showNotification('A imagem não foi enviada. Selecione-a novamente antes de salvar.', 'error');
+    return;
+  }
   
   const productData = {
     name: document.getElementById('productName').value,
@@ -760,32 +775,63 @@ function handleImageFileChange() {
   const input = document.getElementById('productImageFile');
   const file = input?.files?.[0];
   if (!file) return;
-  fetch(`${CONFIG.backendBaseUrl}/api/upload?filename=${encodeURIComponent(file.name)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': file.type || 'application/octet-stream' },
-    body: file,
-  })
-  .then(res => res.json())
-  .then(data => {
-    if (data?.ok && data?.url) {
+
+  const uploadVersion = ++imageUploadVersion;
+  imageUploadFailed = false;
+  imageUploadPromise = (async () => {
+    try {
+      const res = await fetch(`${CONFIG.backendBaseUrl}/api/upload?filename=${encodeURIComponent(file.name)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': file.type || 'application/octet-stream' },
+        body: file,
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok || !data?.url) {
+        throw new Error('Upload falhou');
+      }
+      if (uploadVersion !== imageUploadVersion) return;
+
       const hidden = document.getElementById('productImage');
       if (hidden) hidden.value = data.url;
       setImagePreview(data.url);
       showNotification('Imagem enviada com sucesso!');
-    } else {
-      throw new Error('Upload falhou');
+    } catch {
+      if (uploadVersion !== imageUploadVersion) return;
+      if (navigator.onLine) {
+        imageUploadFailed = true;
+        showNotification('Não foi possível enviar a imagem. Tente novamente.', 'error');
+        return;
+      }
+
+      try {
+        const imageData = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result === 'string') resolve(reader.result);
+            else reject(new Error('Não foi possível ler a imagem.'));
+          };
+          reader.onerror = () => reject(reader.error || new Error('Não foi possível ler a imagem.'));
+          reader.readAsDataURL(file);
+        });
+        if (uploadVersion !== imageUploadVersion) return;
+
+        const hidden = document.getElementById('productImage');
+        if (hidden) hidden.value = imageData;
+        setImagePreview(imageData);
+        showNotification('Imagem disponível apenas neste dispositivo (offline).', 'warning');
+      } catch {
+        if (uploadVersion !== imageUploadVersion) return;
+        imageUploadFailed = true;
+        showNotification('Não foi possível carregar a imagem.', 'error');
+      }
     }
-  })
-  .catch(() => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const hidden = document.getElementById('productImage');
-      if (hidden) hidden.value = reader.result;
-      setImagePreview(reader.result);
-      showNotification('Prévia local carregada (modo offline)');
-    };
-    reader.readAsDataURL(file);
-  });
+  })();
+}
+
+function resetImageUpload() {
+  imageUploadVersion += 1;
+  imageUploadPromise = Promise.resolve();
+  imageUploadFailed = false;
 }
 
 function setImagePreview(src) {
