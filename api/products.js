@@ -186,7 +186,7 @@ export default async function handler(req, res) {
       const data = await parseJson(req);
       await ensureTable();
       const updatedAt = Date.now();
-      const { rows } = await sql`
+      const result = await sql`
         UPDATE products SET
           name = ${data.name},
           description = ${data.description},
@@ -211,6 +211,8 @@ export default async function handler(req, res) {
           created_at AS "createdAt",
           updated_at AS "updatedAt"
       `;
+      const rows = Array.isArray(result) ? result : result?.rows;
+      if (!Array.isArray(rows)) throw new Error('Unexpected update result');
       if (!rows.length) {
         res.status(404).json({ ok: false, message: 'Produto não encontrado' });
         return;
@@ -235,11 +237,13 @@ export default async function handler(req, res) {
     }
     try {
       await ensureTable();
-      const { rows } = await sql`
+      const result = await sql`
         DELETE FROM products
         WHERE id = ${id}
         RETURNING id
       `;
+      const rows = Array.isArray(result) ? result : result?.rows;
+      if (!Array.isArray(rows)) throw new Error('Unexpected delete result');
       if (!rows.length) {
         res.status(404).json({ ok: false, message: 'Produto não encontrado' });
         return;
