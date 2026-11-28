@@ -219,7 +219,11 @@ export default async function handler(req, res) {
       return;
     } catch (error) {
       console.error('Failed to update product', error);
-      res.status(500).json({ ok: false, message: 'Falha ao atualizar produto' });
+      res.status(500).json({
+        ok: false,
+        message: 'Falha ao atualizar produto',
+        code: error?.code || error?.name || 'UnknownError',
+      });
       return;
     }
   }
@@ -244,7 +248,11 @@ export default async function handler(req, res) {
       return;
     } catch (error) {
       console.error('Failed to delete product', error);
-      res.status(500).json({ ok: false, message: 'Falha ao excluir produto' });
+      res.status(500).json({
+        ok: false,
+        message: 'Falha ao excluir produto',
+        code: error?.code || error?.name || 'UnknownError',
+      });
       return;
     }
   }
