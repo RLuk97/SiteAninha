@@ -5,6 +5,10 @@ let currentCategory = 'all';
 let currentBrand = 'all';
 let currentSlide = 0;
 let editingProductId = null;
+let checkoutCoordinates = null;
+let checkoutCepAutofilledAddress = '';
+let checkoutCepRequestId = 0;
+let lastCheckoutCepLookup = '';
 let imageUploadPromise = Promise.resolve();
 let imageUploadFailed = false;
 let imageUploadVersion = 0;
@@ -377,6 +381,92 @@ function openCheckout() {
 
 function closeCheckout() {
   document.getElementById('checkoutModal').classList.remove('active');
+  checkoutCoordinates = null;
+  const locationStatus = document.getElementById('checkoutLocationStatus');
+  if (locationStatus) {
+    locationStatus.textContent = 'Opcional: sua localização só será compartilhada após sua autorização.';
+  }
+}
+
+function formatCheckoutCep(input) {
+  const digits = input.value.replace(/\D/g, '').slice(0, 8);
+  input.value = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+  checkoutCepRequestId += 1;
+  lastCheckoutCepLookup = '';
+
+  const status = document.getElementById('checkoutCepStatus');
+  if (status) status.textContent = '';
+  if (digits.length === 8) return lookupCheckoutCep();
+}
+
+async function lookupCheckoutCep() {
+  const input = document.getElementById('checkoutCep');
+  const cep = input.value.replace(/\D/g, '');
+  const status = document.getElementById('checkoutCepStatus');
+  if (cep.length !== 8 || cep === lastCheckoutCepLookup) return;
+
+  lastCheckoutCepLookup = cep;
+  const requestId = ++checkoutCepRequestId;
+  if (status) status.textContent = 'Consultando CEP...';
+
+  try {
+    const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+    if (!response.ok) throw new Error(`Consulta de CEP falhou (HTTP ${response.status}).`);
+    const data = await response.json();
+    if (requestId !== checkoutCepRequestId) return;
+    if (data?.erro) {
+      lastCheckoutCepLookup = '';
+      if (status) status.textContent = 'CEP não encontrado. Preencha o endereço manualmente.';
+      return;
+    }
+
+    const address = [
+      data.logradouro,
+      data.bairro,
+      [data.localidade, data.uf].filter(Boolean).join(' - '),
+    ].filter(Boolean).join(', ');
+    const addressInput = document.getElementById('checkoutAddress');
+    if (address && (!addressInput.value || addressInput.value === checkoutCepAutofilledAddress)) {
+      addressInput.value = address;
+      checkoutCepAutofilledAddress = address;
+      if (status) status.textContent = 'Endereço preenchido. Confira e informe o número.';
+    } else if (status) {
+      status.textContent = 'CEP localizado. Confira se o endereço corresponde ao CEP.';
+    }
+  } catch {
+    if (requestId !== checkoutCepRequestId) return;
+    lastCheckoutCepLookup = '';
+    if (status) status.textContent = 'Não foi possível consultar o CEP. Preencha o endereço manualmente.';
+  }
+}
+
+function requestCheckoutLocation() {
+  const status = document.getElementById('checkoutLocationStatus');
+  checkoutCoordinates = null;
+  if (!navigator.geolocation) {
+    status.textContent = 'Este navegador não disponibiliza localização. O endereço ainda será enviado.';
+    return;
+  }
+
+  status.textContent = 'Aguardando autorização para obter sua localização...';
+  navigator.geolocation.getCurrentPosition(
+    ({ coords }) => {
+      checkoutCoordinates = {
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+      };
+      status.textContent = 'Localização adicionada à mensagem do WhatsApp.';
+    },
+    error => {
+      const messages = {
+        1: 'Permissão negada. O endereço ainda será enviado.',
+        2: 'Localização indisponível. O endereço ainda será enviado.',
+        3: 'A solicitação expirou. O endereço ainda será enviado.',
+      };
+      status.textContent = messages[error.code] || 'Não foi possível obter a localização. O endereço ainda será enviado.';
+    },
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+  );
 }
 
 function handleCheckout(e) {
@@ -384,8 +474,21 @@ function handleCheckout(e) {
   
   const name = document.getElementById('checkoutName').value;
   const phone = document.getElementById('checkoutPhone').value;
+  const cep = document.getElementById('checkoutCep').value;
   const address = document.getElementById('checkoutAddress').value;
+  const addressNumber = document.getElementById('checkoutNumber').value;
+  const complement = document.getElementById('checkoutComplement').value;
   const payment = document.querySelector('input[name="payment"]:checked').value;
+  const deliveryAddress = [
+    `${address}, nº ${addressNumber}`,
+    complement && `Complemento: ${complement}`,
+    `CEP: ${cep}`,
+  ].filter(Boolean).join(' - ');
+  const mapQuery = `${address}, nº ${addressNumber}, CEP ${cep}`;
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
+  const currentLocationUrl = checkoutCoordinates
+    ? `https://www.google.com/maps/search/?api=1&query=${checkoutCoordinates.latitude},${checkoutCoordinates.longitude}`
+    : null;
   
   const paymentLabels = {
     pix: 'PIX',
@@ -402,7 +505,9 @@ function handleCheckout(e) {
     '',
     `*Cliente:* ${name}`,
     `*Telefone:* ${phone}`,
-    `*Endereço:* ${address}`,
+    `*Endereço de entrega:* ${deliveryAddress}`,
+    `*Mapa do endereço:* ${mapUrl}`,
+    ...(currentLocationUrl ? [`*Localização atual:* ${currentLocationUrl}`] : []),
     '',
     '*📦 Produtos:*',
     ...cart.map(item =>
