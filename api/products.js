@@ -45,9 +45,14 @@ async function ensureTable() {
   `;
 }
 
-async function listProducts() {
-  await ensureTable();
-  const { rows } = await sql`
+function normalizeRows(result) {
+  const rows = Array.isArray(result) ? result : result?.rows;
+  if (!Array.isArray(rows)) throw new Error('Unexpected query result');
+  return rows;
+}
+
+async function selectProducts() {
+  const result = await sql`
     SELECT
       id,
       name,
@@ -63,7 +68,13 @@ async function listProducts() {
     FROM products
     ORDER BY created_at DESC
   `;
-  if (!rows || rows.length === 0) {
+  return normalizeRows(result);
+}
+
+async function listProducts() {
+  await ensureTable();
+  const rows = await selectProducts();
+  if (rows.length === 0) {
     for (const p of seedProducts) {
       await sql`
         INSERT INTO products (id, name, description, price, stock, category, brand, image, is_available, created_at, updated_at)
@@ -71,7 +82,7 @@ async function listProducts() {
         ON CONFLICT (id) DO NOTHING
       `;
     }
-    return seedProducts;
+    return selectProducts();
   }
 
   await sql`
@@ -85,23 +96,7 @@ async function listProducts() {
       ON CONFLICT (id) DO NOTHING
     `;
   }
-  const { rows: updatedRows } = await sql`
-    SELECT
-      id,
-      name,
-      description,
-      price,
-      stock,
-      category,
-      brand,
-      image,
-      is_available AS "isAvailable",
-      created_at AS "createdAt",
-      updated_at AS "updatedAt"
-    FROM products
-    ORDER BY created_at DESC
-  `;
-  return updatedRows;
+  return selectProducts();
 }
 
 function parseJson(req) {
@@ -211,8 +206,7 @@ export default async function handler(req, res) {
           created_at AS "createdAt",
           updated_at AS "updatedAt"
       `;
-      const rows = Array.isArray(result) ? result : result?.rows;
-      if (!Array.isArray(rows)) throw new Error('Unexpected update result');
+      const rows = normalizeRows(result);
       if (!rows.length) {
         res.status(404).json({ ok: false, message: 'Produto não encontrado' });
         return;
@@ -242,8 +236,7 @@ export default async function handler(req, res) {
         WHERE id = ${id}
         RETURNING id
       `;
-      const rows = Array.isArray(result) ? result : result?.rows;
-      if (!Array.isArray(rows)) throw new Error('Unexpected delete result');
+      const rows = normalizeRows(result);
       if (!rows.length) {
         res.status(404).json({ ok: false, message: 'Produto não encontrado' });
         return;
