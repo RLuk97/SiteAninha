@@ -1419,6 +1419,28 @@ h1, h2, h3, h4, h5, h6 {
   padding: 30px;
 }
 
+.checkout-address-row {
+  grid-template-columns: minmax(0, 2fr) minmax(90px, 1fr);
+  gap: 12px;
+}
+
+.checkout-field-status,
+.checkout-location p {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-light);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.checkout-location {
+  margin: 0 0 20px;
+}
+
+.checkout-location .btn-secondary {
+  width: 100%;
+}
+
 .payment-methods {
   margin-bottom: 24px;
 }
