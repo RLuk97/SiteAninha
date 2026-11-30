@@ -60,11 +60,17 @@ function getFilteredProducts() {
   });
 }
 
+function sortProductsAlphabetically(items) {
+  return [...items].sort((a, b) =>
+    a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' })
+  );
+}
+
 function renderProducts() {
   const grid = document.getElementById('productsGrid');
   if (!grid) return;
   
-  const filtered = getFilteredProducts();
+  const filtered = sortProductsAlphabetically(getFilteredProducts());
   
   if (filtered.length === 0) {
     grid.innerHTML = `
@@ -497,7 +503,7 @@ function updateAdminStats() {
 function renderAdminProducts() {
   const container = document.getElementById('adminProducts');
   
-  container.innerHTML = products.map(product => `
+  container.innerHTML = sortProductsAlphabetically(products).map(product => `
     <div class="admin-product-item">
       <img src="${product.image}" alt="${product.name}">
       <div class="admin-product-info">
