@@ -475,6 +475,7 @@ h1, h2, h3, h4, h5, h6 {
   width: 100%;
   height: 500px;
   object-fit: cover;
+  object-position: center 35%;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
 }
@@ -1743,7 +1744,8 @@ h1, h2, h3, h4, h5, h6 {
   }
 
   .about-image img {
-    height: min(80vw, 320px);
+    height: min(110vw, 460px);
+    object-position: center 25%;
   }
 
   .about-content,
