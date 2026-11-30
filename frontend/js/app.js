@@ -785,9 +785,9 @@ function handleImageFileChange() {
         headers: { 'Content-Type': file.type || 'application/octet-stream' },
         body: file,
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok || !data?.url) {
-        throw new Error('Upload falhou');
+        throw new Error(data?.message || `Falha no upload (HTTP ${res.status}).`);
       }
       if (uploadVersion !== imageUploadVersion) return;
 
@@ -795,11 +795,12 @@ function handleImageFileChange() {
       if (hidden) hidden.value = data.url;
       setImagePreview(data.url);
       showNotification('Imagem enviada com sucesso!');
-    } catch {
+    } catch (error) {
       if (uploadVersion !== imageUploadVersion) return;
       if (navigator.onLine) {
         imageUploadFailed = true;
-        showNotification('Não foi possível enviar a imagem. Tente novamente.', 'error');
+        const message = error instanceof Error ? error.message : 'Erro inesperado no upload.';
+        showNotification(`Não foi possível enviar a imagem: ${message}`, 'error');
         return;
       }
 
