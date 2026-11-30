@@ -167,12 +167,19 @@
       </div>
       
       <div class="filters">
-        <div class="search-box">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"></circle>
-            <path d="m21 21-4.35-4.35"></path>
-          </svg>
-          <input type="text" id="searchInput" placeholder="Buscar produtos..." onkeyup="filterProducts()">
+        <div class="filters-top-row">
+          <div class="search-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.35-4.35"></path>
+            </svg>
+            <input type="text" id="searchInput" placeholder="Buscar produtos..." onkeyup="filterProducts()">
+          </div>
+          <select id="brandFilter" class="brand-filter-select" aria-label="Filtrar por marca" onchange="setBrand(this.value)">
+            <option value="all">Todas as marcas</option>
+            <option value="Avon">Avon</option>
+            <option value="Natura">Natura</option>
+          </select>
         </div>
         <div class="category-filters">
           <button class="filter-btn active" data-category="all" aria-pressed="true" onclick="setCategory('all')">Todos</button>
@@ -181,14 +188,6 @@
           <button class="filter-btn" data-category="cabelo" aria-pressed="false" onclick="setCategory('cabelo')">Cabelo</button>
           <button class="filter-btn" data-category="corpo" aria-pressed="false" onclick="setCategory('corpo')">Corpo</button>
           <button class="filter-btn" data-category="maquiagem" aria-pressed="false" onclick="setCategory('maquiagem')">Maquiagem</button>
-        </div>
-        <div class="brand-filter-group">
-          <span class="brand-filter-label">Marcas</span>
-          <div class="brand-filters">
-            <button class="filter-btn active" type="button" data-brand="all" aria-pressed="true" onclick="setBrand('all')">Todas</button>
-            <button class="filter-btn" type="button" data-brand="Avon" aria-pressed="false" onclick="setBrand('Avon')">Avon</button>
-            <button class="filter-btn" type="button" data-brand="Natura" aria-pressed="false" onclick="setBrand('Natura')">Natura</button>
-          </div>
         </div>
       </div>
       
