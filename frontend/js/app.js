@@ -128,11 +128,6 @@ function setCategory(category) {
 
 function setBrand(brand) {
   currentBrand = brand;
-  document.querySelectorAll('.brand-filters .filter-btn').forEach(btn => {
-    const active = btn.dataset.brand === brand;
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-pressed', String(active));
-  });
   renderProducts();
 }
 
