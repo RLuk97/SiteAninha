@@ -2,6 +2,7 @@
 let products = [];
 let cart = [];
 let currentCategory = 'all';
+let currentBrand = 'all';
 let currentSlide = 0;
 let editingProductId = null;
 let imageUploadPromise = Promise.resolve();
@@ -54,9 +55,10 @@ function getFilteredProducts() {
   const search = document.getElementById('searchInput')?.value.toLowerCase() || '';
   return products.filter(p => {
     const matchesCategory = currentCategory === 'all' || p.category === currentCategory;
+    const matchesBrand = currentBrand === 'all' || p.brand?.toLowerCase() === currentBrand.toLowerCase();
     const matchesSearch = p.name.toLowerCase().includes(search) || 
                          p.description.toLowerCase().includes(search);
-    return matchesCategory && matchesSearch;
+    return matchesCategory && matchesBrand && matchesSearch;
   });
 }
 
@@ -116,8 +118,20 @@ function getStockBadge(product) {
 
 function setCategory(category) {
   currentCategory = category;
-  document.querySelectorAll('.filter-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.category === category);
+  document.querySelectorAll('.category-filters .filter-btn').forEach(btn => {
+    const active = btn.dataset.category === category;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+  renderProducts();
+}
+
+function setBrand(brand) {
+  currentBrand = brand;
+  document.querySelectorAll('.brand-filters .filter-btn').forEach(btn => {
+    const active = btn.dataset.brand === brand;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
   });
   renderProducts();
 }

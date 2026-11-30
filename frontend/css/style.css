@@ -615,6 +615,33 @@ h1, h2, h3, h4, h5, h6 {
   flex-wrap: wrap;
 }
 
+.brand-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.brand-filter-label {
+  flex: 0 0 auto;
+  color: var(--text-light);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.brand-filters {
+  display: flex;
+  gap: 10px;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.brand-filters .filter-btn {
+  flex: 0 0 auto;
+}
+
 .filter-btn {
   padding: 10px 20px;
   border: 1px solid rgba(242, 193, 193, 0.5);

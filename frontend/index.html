@@ -175,12 +175,20 @@
           <input type="text" id="searchInput" placeholder="Buscar produtos..." onkeyup="filterProducts()">
         </div>
         <div class="category-filters">
-          <button class="filter-btn active" data-category="all" onclick="setCategory('all')">Todos</button>
-          <button class="filter-btn" data-category="perfumes" onclick="setCategory('perfumes')">Perfumes</button>
-          <button class="filter-btn" data-category="colonias" onclick="setCategory('colonias')">Colônias</button>
-          <button class="filter-btn" data-category="cabelo" onclick="setCategory('cabelo')">Cabelo</button>
-          <button class="filter-btn" data-category="corpo" onclick="setCategory('corpo')">Corpo</button>
-          <button class="filter-btn" data-category="maquiagem" onclick="setCategory('maquiagem')">Maquiagem</button>
+          <button class="filter-btn active" data-category="all" aria-pressed="true" onclick="setCategory('all')">Todos</button>
+          <button class="filter-btn" data-category="perfumes" aria-pressed="false" onclick="setCategory('perfumes')">Perfumes</button>
+          <button class="filter-btn" data-category="colonias" aria-pressed="false" onclick="setCategory('colonias')">Colônias</button>
+          <button class="filter-btn" data-category="cabelo" aria-pressed="false" onclick="setCategory('cabelo')">Cabelo</button>
+          <button class="filter-btn" data-category="corpo" aria-pressed="false" onclick="setCategory('corpo')">Corpo</button>
+          <button class="filter-btn" data-category="maquiagem" aria-pressed="false" onclick="setCategory('maquiagem')">Maquiagem</button>
+        </div>
+        <div class="brand-filter-group">
+          <span class="brand-filter-label">Marcas</span>
+          <div class="brand-filters">
+            <button class="filter-btn active" type="button" data-brand="all" aria-pressed="true" onclick="setBrand('all')">Todas</button>
+            <button class="filter-btn" type="button" data-brand="Avon" aria-pressed="false" onclick="setBrand('Avon')">Avon</button>
+            <button class="filter-btn" type="button" data-brand="Natura" aria-pressed="false" onclick="setBrand('Natura')">Natura</button>
+          </div>
         </div>
       </div>
       
