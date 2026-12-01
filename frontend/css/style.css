@@ -1281,6 +1281,11 @@ h1, h2, h3, h4, h5, h6 {
   transition: transform 0.3s ease;
 }
 
+.product-detail-modal {
+  width: min(920px, 100%);
+  max-width: 920px;
+}
+
 .modal.active .modal-content {
   transform: scale(1);
 }
@@ -1331,10 +1336,13 @@ h1, h2, h3, h4, h5, h6 {
   display: grid;
   grid-template-columns: 1fr;
   gap: 30px;
+  min-width: 0;
 }
 
 .product-modal-image {
   aspect-ratio: 1;
+  min-width: 0;
+  max-height: min(55vh, 460px);
   background: linear-gradient(135deg, var(--background), rgba(242, 193, 193, 0.2));
   border-radius: var(--radius);
   display: flex;
@@ -1344,9 +1352,15 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .product-modal-image img {
+  width: 100%;
+  height: 100%;
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
+}
+
+.product-modal-info {
+  min-width: 0;
 }
 
 .product-modal-info .brand {
@@ -1832,7 +1846,13 @@ h1, h2, h3, h4, h5, h6 {
   }
   
   .product-modal-content {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 32px;
+  }
+
+  .product-modal-image {
+    max-height: min(60vh, 500px);
   }
 }
 
