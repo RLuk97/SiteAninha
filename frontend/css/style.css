@@ -131,8 +131,21 @@ h1, h2, h3, h4, h5, h6 {
   left: 0;
   right: 0;
   z-index: 1000;
-  transition: all 0.3s ease;
+  background: transparent;
+  transition: background 0.3s ease, box-shadow 0.3s ease, padding 0.3s ease, backdrop-filter 0.3s ease;
   padding: 20px 0;
+}
+
+.header:not(.scrolled) .logo-text h1,
+.header:not(.scrolled) .nav-desktop a,
+.header:not(.scrolled) .btn-icon {
+  color: #fff;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
+}
+
+.header:not(.scrolled) .logo-text span {
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
 
 .header.scrolled {
@@ -140,6 +153,18 @@ h1, h2, h3, h4, h5, h6 {
   backdrop-filter: blur(10px);
   box-shadow: var(--shadow);
   padding: 12px 0;
+}
+
+.header.scrolled .logo-text h1,
+.header.scrolled .nav-desktop a,
+.header.scrolled .btn-icon {
+  color: var(--text);
+  text-shadow: none;
+}
+
+.header.scrolled .logo-text span {
+  color: var(--primary);
+  text-shadow: none;
 }
 
 .header-content {

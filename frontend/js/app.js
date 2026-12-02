@@ -501,7 +501,7 @@ function handleCheckout(e) {
   const total = subtotal + deliveryFee;
   
   const message = [
-    '*🛍️ Novo Pedido - Natura & Avon*',
+    '*🛍️ Novo Pedido - Loja da Eliane*',
     '',
     `*Cliente:* ${name}`,
     `*Telefone:* ${phone}`,
