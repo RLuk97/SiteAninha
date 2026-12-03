@@ -183,6 +183,8 @@ h1, h2, h3, h4, h5, h6 {
 .logo-icon {
   width: 44px;
   height: 44px;
+  flex: 0 0 44px;
+  aspect-ratio: 1;
   background: linear-gradient(135deg, var(--primary), var(--secondary));
   border-radius: 50%;
   display: flex;
@@ -190,6 +192,7 @@ h1, h2, h3, h4, h5, h6 {
   justify-content: center;
   color: white;
   font-size: 20px;
+  line-height: 1;
 }
 
 .logo-text h1 {
@@ -1836,6 +1839,10 @@ h1, h2, h3, h4, h5, h6 {
   .brand-filter-select {
     width: 100%;
     max-width: none;
+  }
+
+  .brand-filter-select {
+    flex-basis: 46px;
   }
 }
 
