@@ -29,7 +29,7 @@ function isSecureRequest(req) {
   return process.env.NODE_ENV === 'production' || forwardedProto === 'https';
 }
 
-function hasValidOrigin(req) {
+export function hasValidOrigin(req) {
   const origin = req.headers?.origin;
   if (!origin) return true;
 

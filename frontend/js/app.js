@@ -6,12 +6,15 @@ let currentBrand = 'all';
 let currentSlide = 0;
 let editingProductId = null;
 let checkoutCoordinates = null;
+let checkoutRequestId = null;
+let checkoutSubmitting = false;
 let checkoutCepAutofilledAddress = '';
 let checkoutCepRequestId = 0;
 let lastCheckoutCepLookup = '';
 let imageUploadPromise = Promise.resolve();
 let imageUploadFailed = false;
 let imageUploadVersion = 0;
+let adminOrders = [];
 const legacySeedProductIds = new Set(['1', '2', '3', '4', '5', '6', '7', '8']);
 
 // Inicialização
@@ -350,9 +353,29 @@ function updateCartTotals() {
 }
 
 // Checkout
+function createRequestId() {
+  if (typeof window.crypto?.randomUUID === 'function') return window.crypto.randomUUID();
+  if (!window.crypto?.getRandomValues) return null;
+
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 function openCheckout() {
   if (cart.length === 0) {
     showNotification('Adicione produtos ao carrinho primeiro!', 'warning');
+    return;
+  }
+  if (!checkoutRequestId) {
+    checkoutRequestId = createRequestId();
+    document.getElementById('checkoutDataConsent').checked = false;
+  }
+  if (!checkoutRequestId) {
+    showNotification('Este navegador não permite registrar o pedido com segurança. Atualize o navegador e tente novamente.', 'error');
     return;
   }
   
@@ -384,8 +407,10 @@ function openCheckout() {
 }
 
 function closeCheckout() {
+  if (checkoutSubmitting) return;
   document.getElementById('checkoutModal').classList.remove('active');
   checkoutCoordinates = null;
+  checkoutRequestId = null;
   const locationStatus = document.getElementById('checkoutLocationStatus');
   if (locationStatus) {
     locationStatus.textContent = 'Opcional: sua localização só será compartilhada após sua autorização.';
@@ -459,7 +484,7 @@ function requestCheckoutLocation() {
         latitude: coords.latitude,
         longitude: coords.longitude,
       };
-      status.textContent = 'Localização adicionada à mensagem do WhatsApp.';
+      status.textContent = 'Localização autorizada; será enviada pelo WhatsApp e guardada junto do pedido.';
     },
     error => {
       const messages = {
@@ -473,72 +498,116 @@ function requestCheckoutLocation() {
   );
 }
 
-function handleCheckout(e) {
+async function handleCheckout(e) {
   e.preventDefault();
-  
-  const name = document.getElementById('checkoutName').value;
-  const phone = document.getElementById('checkoutPhone').value;
-  const cep = document.getElementById('checkoutCep').value;
-  const address = document.getElementById('checkoutAddress').value;
-  const addressNumber = document.getElementById('checkoutNumber').value;
-  const complement = document.getElementById('checkoutComplement').value;
-  const payment = document.querySelector('input[name="payment"]:checked').value;
-  const deliveryAddress = [
-    `${address}, nº ${addressNumber}`,
-    complement && `Complemento: ${complement}`,
-    `CEP: ${cep}`,
-  ].filter(Boolean).join(' - ');
-  const mapQuery = `${address}, nº ${addressNumber}, CEP ${cep}`;
-  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
-  const currentLocationUrl = checkoutCoordinates
-    ? `https://www.google.com/maps/search/?api=1&query=${checkoutCoordinates.latitude},${checkoutCoordinates.longitude}`
-    : null;
-  
+  if (checkoutSubmitting || !checkoutRequestId) return;
+
+  const consent = document.getElementById('checkoutDataConsent').checked;
+  if (!consent) {
+    showNotification('Autorize o uso dos dados para registrar o pedido.', 'error');
+    return;
+  }
+
+  checkoutSubmitting = true;
+  const submitButton = document.getElementById('checkoutSubmitButton');
+  const originalButtonText = submitButton.textContent;
+  submitButton.disabled = true;
+  submitButton.textContent = 'Registrando pedido...';
+  const whatsappWindow = window.open('about:blank', '_blank');
+  if (whatsappWindow) {
+    whatsappWindow.document.title = 'Registrando pedido';
+    whatsappWindow.document.body.textContent = 'Aguarde enquanto registramos seu pedido...';
+  }
+
+  try {
+    const response = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        requestId: checkoutRequestId,
+        consent,
+        customerName: document.getElementById('checkoutName').value,
+        customerPhone: document.getElementById('checkoutPhone').value,
+        postalCode: document.getElementById('checkoutCep').value,
+        address: document.getElementById('checkoutAddress').value,
+        addressNumber: document.getElementById('checkoutNumber').value,
+        complement: document.getElementById('checkoutComplement').value,
+        paymentMethod: document.querySelector('input[name="payment"]:checked').value,
+        items: cart.map(item => ({ productId: item.product.id, quantity: item.quantity })),
+        latitude: checkoutCoordinates?.latitude ?? null,
+        longitude: checkoutCoordinates?.longitude ?? null,
+      }),
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.ok || !data.order?.orderNumber) {
+      throw new Error(data?.message || 'Não foi possível registrar o pedido. Tente novamente.');
+    }
+
+    const order = data.order;
+    const whatsappUrl = buildOrderWhatsAppUrl(order);
+    cart = [];
+    saveCart();
+    checkoutSubmitting = false;
+    closeCheckout();
+
+    if (whatsappWindow) whatsappWindow.location.href = whatsappUrl;
+    else window.location.assign(whatsappUrl);
+
+    showNotification(`Pedido ${order.orderNumber} registrado! Abrindo o WhatsApp.`);
+  } catch (error) {
+    if (whatsappWindow && !whatsappWindow.closed) whatsappWindow.close();
+    const message = error instanceof Error ? error.message : 'Erro inesperado';
+    showNotification(`${message} Seu carrinho foi mantido; tente novamente.`, 'error');
+  } finally {
+    checkoutSubmitting = false;
+    submitButton.disabled = false;
+    submitButton.textContent = originalButtonText;
+  }
+}
+
+function buildOrderWhatsAppUrl(order) {
   const paymentLabels = {
     pix: 'PIX',
     dinheiro: 'Espécie',
     cartao: 'Cartão',
   };
-  
-  const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-  const deliveryFee = subtotal >= CONFIG.freeDeliveryThreshold ? 0 : CONFIG.deliveryFee;
-  const total = subtotal + deliveryFee;
-  
+  const deliveryAddress = [
+    `${order.address}, nº ${order.addressNumber}`,
+    order.complement && `Complemento: ${order.complement}`,
+    `CEP: ${order.postalCode}`,
+  ].filter(Boolean).join(' - ');
+  const mapQuery = `${order.address}, nº ${order.addressNumber}, CEP ${order.postalCode}`;
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
+  const currentLocationUrl = order.latitude !== null && order.longitude !== null
+    ? `https://www.google.com/maps/search/?api=1&query=${order.latitude},${order.longitude}`
+    : null;
+  const items = Array.isArray(order.items) ? order.items : [];
   const message = [
     '*🛍️ Novo Pedido - Loja da Eliane*',
+    `*Pedido:* ${order.orderNumber}`,
     '',
-    `*Cliente:* ${name}`,
-    `*Telefone:* ${phone}`,
+    `*Cliente:* ${order.customerName}`,
+    `*Telefone:* ${order.customerPhone}`,
     `*Endereço de entrega:* ${deliveryAddress}`,
     `*Mapa do endereço:* ${mapUrl}`,
     ...(currentLocationUrl ? [`*Localização atual:* ${currentLocationUrl}`] : []),
     '',
     '*📦 Produtos:*',
-    ...cart.map(item =>
-      `- ${item.product.name} (${item.quantity}x) = ${formatPrice(item.product.price * item.quantity)}`
+    ...items.map(item =>
+      `- ${item.name} (${item.quantity}x) = ${formatPrice(item.lineTotal)}`
     ),
     '',
     '*💰 Resumo:*',
-    `Subtotal: ${formatPrice(subtotal)}`,
-    `Taxa de entrega: ${deliveryFee === 0 ? 'GRÁTIS' : formatPrice(deliveryFee)}`,
-    `*Total: ${formatPrice(total)}*`,
+    `Subtotal: ${formatPrice(order.subtotal)}`,
+    `Taxa de entrega: ${Number(order.deliveryFee) === 0 ? 'GRÁTIS' : formatPrice(order.deliveryFee)}`,
+    `*Total: ${formatPrice(order.total)}*`,
     '',
-    `*💳 Forma de pagamento:* ${paymentLabels[payment]}`,
+    `*💳 Forma de pagamento:* ${paymentLabels[order.paymentMethod] || order.paymentMethod}`,
     '',
     'Aguardo confirmação do pedido! 💕',
   ].join('\n');
 
-  const whatsappUrl = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`;
-  
-  // Limpa o carrinho
-  cart = [];
-  saveCart();
-  closeCheckout();
-  
-  // Abre o WhatsApp
-  window.open(whatsappUrl, '_blank');
-  
-  showNotification('Pedido enviado! Redirecionando para o WhatsApp...');
+  return `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`;
 }
 
 // Admin
@@ -576,6 +645,7 @@ function showAdminPanel() {
   document.getElementById('adminPanel').style.display = 'block';
   updateAdminStats();
   renderAdminProducts();
+  loadAdminOrders();
 }
 
 async function handleAdminLogin(e) {
@@ -612,6 +682,7 @@ async function adminLogout() {
     if (!res.ok || !data?.ok) {
       throw new Error(data?.message || 'Falha ao encerrar a sessão.');
     }
+    adminOrders = [];
     showAdminLogin();
     showNotification('Sessão encerrada.');
   } catch (error) {
@@ -649,6 +720,169 @@ function renderAdminProducts() {
       </div>
     </div>
   `).join('');
+}
+
+const ORDER_STATUS_LABELS = {
+  received: 'Recebido',
+  confirmed: 'Confirmado',
+  preparing: 'Em preparação',
+  out_for_delivery: 'Saiu para entrega',
+  delivered: 'Entregue',
+  cancelled: 'Cancelado',
+};
+
+async function loadAdminOrders() {
+  const container = document.getElementById('adminOrders');
+  if (!container) return;
+  container.innerHTML = '<p class="admin-orders-empty">Carregando pedidos...</p>';
+
+  try {
+    const response = await fetch('/api/orders', { cache: 'no-store' });
+    const data = await response.json().catch(() => null);
+    if (response.status === 401) {
+      showAdminLogin();
+      throw new Error('Sua sessão expirou. Entre novamente para ver os pedidos.');
+    }
+    if (!response.ok || !data?.ok || !Array.isArray(data.items)) {
+      throw new Error(data?.message || 'Não foi possível carregar os pedidos.');
+    }
+    adminOrders = data.items;
+    renderAdminOrders();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Erro inesperado';
+    container.innerHTML = `<p class="admin-orders-empty">${escapeHtml(message)}</p>`;
+    showNotification(message, 'error');
+  }
+}
+
+function renderAdminOrders() {
+  const container = document.getElementById('adminOrders');
+  if (!container) return;
+  if (adminOrders.length === 0) {
+    container.innerHTML = '<p class="admin-orders-empty">Ainda não há pedidos registrados.</p>';
+    return;
+  }
+
+  container.innerHTML = adminOrders.map(order => {
+    const items = Array.isArray(order.items) ? order.items : [];
+    const orderDate = new Date(Number(order.createdAt));
+    const dateLabel = Number.isFinite(orderDate.getTime())
+      ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(orderDate)
+      : 'Data indisponível';
+    const phoneDigits = String(order.customerPhone || '').replace(/\D/g, '');
+    const address = [
+      `${order.address}, nº ${order.addressNumber}`,
+      order.complement && `Complemento: ${order.complement}`,
+      `CEP: ${order.postalCode}`,
+    ].filter(Boolean).join(' - ');
+    const hasCoordinates = Number.isFinite(Number(order.latitude))
+      && Number.isFinite(Number(order.longitude))
+      && order.latitude !== null
+      && order.longitude !== null;
+    const mapUrl = hasCoordinates
+      ? `https://www.google.com/maps/search/?api=1&query=${Number(order.latitude)},${Number(order.longitude)}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${order.address}, ${order.addressNumber}, ${order.postalCode}`)}`;
+    const statusOptions = Object.entries(ORDER_STATUS_LABELS).map(([value, label]) => `
+      <option value="${value}" ${order.status === value ? 'selected' : ''}>${label}</option>
+    `).join('');
+
+    return `
+      <article class="admin-order-card">
+        <div class="admin-order-heading">
+          <div>
+            <div class="admin-order-number">${escapeHtml(order.orderNumber)}</div>
+            <div class="admin-order-date">${escapeHtml(dateLabel)}</div>
+          </div>
+          <div class="admin-order-actions">
+            <select class="admin-order-status" data-order-id="${escapeHtml(order.id)}"
+              data-current-status="${escapeHtml(order.status)}" aria-label="Status do pedido ${escapeHtml(order.orderNumber)}">
+              ${statusOptions}
+            </select>
+            <button type="button" class="admin-order-delete" data-delete-order-id="${escapeHtml(order.id)}"
+              aria-label="Excluir pedido ${escapeHtml(order.orderNumber)}">Excluir</button>
+          </div>
+        </div>
+        <div class="admin-order-contact">
+          <strong>${escapeHtml(order.customerName)}</strong>
+          ${phoneDigits ? `<a href="https://wa.me/${phoneDigits}" target="_blank" rel="noopener">${escapeHtml(order.customerPhone)}</a>` : ''}
+        </div>
+        <p class="admin-order-address">${escapeHtml(address)}</p>
+        <div class="admin-order-links">
+          <a href="${mapUrl}" target="_blank" rel="noopener">Ver endereço no mapa</a>
+          ${hasCoordinates ? '<span class="admin-order-date">GPS autorizado</span>' : ''}
+        </div>
+        <ul class="admin-order-items">
+          ${items.map(item => `<li>${escapeHtml(item.quantity)}x ${escapeHtml(item.name)} — ${formatPrice(item.lineTotal)}</li>`).join('')}
+        </ul>
+        <div class="admin-order-total">
+          <span>${escapeHtml({ pix: 'PIX', dinheiro: 'Espécie', cartao: 'Cartão' }[order.paymentMethod] || order.paymentMethod)}</span>
+          <span>${formatPrice(order.total)}</span>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  container.querySelectorAll('.admin-order-status').forEach(select => {
+    select.addEventListener('change', () => updateAdminOrderStatus(select));
+  });
+  container.querySelectorAll('[data-delete-order-id]').forEach(button => {
+    button.addEventListener('click', () => deleteAdminOrder(button.dataset.deleteOrderId));
+  });
+}
+
+async function updateAdminOrderStatus(select) {
+  const orderId = select.dataset.orderId;
+  const previousStatus = select.dataset.currentStatus;
+  select.disabled = true;
+
+  try {
+    const response = await fetch(`/api/orders?id=${encodeURIComponent(orderId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: select.value }),
+    });
+    const data = await response.json().catch(() => null);
+    if (response.status === 401) {
+      showAdminLogin();
+      throw new Error('Sua sessão expirou. Entre novamente para atualizar o pedido.');
+    }
+    if (!response.ok || !data?.ok || !data.item) {
+      throw new Error(data?.message || 'Não foi possível atualizar o pedido.');
+    }
+    const orderIndex = adminOrders.findIndex(order => order.id === orderId);
+    if (orderIndex !== -1) adminOrders[orderIndex] = data.item;
+    renderAdminOrders();
+    showNotification(`Status atualizado: ${ORDER_STATUS_LABELS[data.item.status] || data.item.status}.`);
+  } catch (error) {
+    select.value = previousStatus;
+    const message = error instanceof Error ? error.message : 'Erro inesperado';
+    showNotification(message, 'error');
+  } finally {
+    if (select.isConnected) select.disabled = false;
+  }
+}
+
+async function deleteAdminOrder(orderId) {
+  const order = adminOrders.find(item => item.id === orderId);
+  if (!order || !confirm(`Excluir o pedido ${order.orderNumber}? Esta ação não pode ser desfeita.`)) return;
+
+  try {
+    const response = await fetch(`/api/orders?id=${encodeURIComponent(orderId)}`, { method: 'DELETE' });
+    const data = await response.json().catch(() => null);
+    if (response.status === 401) {
+      showAdminLogin();
+      throw new Error('Sua sessão expirou. Entre novamente para excluir o pedido.');
+    }
+    if (!response.ok || !data?.ok) {
+      throw new Error(data?.message || 'Não foi possível excluir o pedido.');
+    }
+    adminOrders = adminOrders.filter(item => item.id !== orderId);
+    renderAdminOrders();
+    showNotification(`Pedido ${order.orderNumber} excluído.`);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Erro inesperado';
+    showNotification(message, 'error');
+  }
 }
 
 function showAddProductForm() {
@@ -881,6 +1115,16 @@ function formatPrice(price) {
     style: 'currency',
     currency: 'BRL',
   }).format(price);
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]);
 }
 
 function showNotification(message, type = 'success') {
