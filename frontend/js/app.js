@@ -661,9 +661,44 @@ function showAdminLogin() {
 function showAdminPanel() {
   document.getElementById('adminLogin').style.display = 'none';
   document.getElementById('adminPanel').style.display = 'block';
+  switchAdminTab('orders');
   updateAdminStats();
   renderAdminProducts();
   loadAdminOrders();
+}
+
+function switchAdminTab(tabName) {
+  const tabs = [
+    { name: 'orders', buttonId: 'adminOrdersTab', panelId: 'adminOrdersPanel' },
+    { name: 'products', buttonId: 'adminProductsTab', panelId: 'adminProductsPanel' },
+  ];
+  if (!tabs.some(tab => tab.name === tabName)) return;
+
+  for (const tab of tabs) {
+    const selected = tab.name === tabName;
+    const button = document.getElementById(tab.buttonId);
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-selected', String(selected));
+    button.tabIndex = selected ? 0 : -1;
+    document.getElementById(tab.panelId).hidden = !selected;
+  }
+}
+
+function handleAdminTabKeydown(event) {
+  const tabButtons = Array.from(document.querySelectorAll('.admin-tab'));
+  const currentIndex = tabButtons.indexOf(event.currentTarget);
+  if (currentIndex === -1) return;
+
+  let nextIndex;
+  if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabButtons.length;
+  else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabButtons.length) % tabButtons.length;
+  else if (event.key === 'Home') nextIndex = 0;
+  else if (event.key === 'End') nextIndex = tabButtons.length - 1;
+  else return;
+
+  event.preventDefault();
+  tabButtons[nextIndex].focus();
+  tabButtons[nextIndex].click();
 }
 
 async function handleAdminLogin(e) {

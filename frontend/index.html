@@ -430,65 +430,78 @@
           <h3>Painel Administrativo</h3>
           <button class="btn-secondary" onclick="adminLogout()">Sair</button>
         </div>
-        <section class="admin-orders-section" aria-labelledby="adminOrdersTitle">
-          <div class="admin-orders-heading">
-            <div>
-              <h4 id="adminOrdersTitle">Pedidos</h4>
-              <p>Últimos 100 pedidos. O estoque precisa ser ajustado manualmente ao confirmar a venda.</p>
+        <div class="admin-tabs" role="tablist" aria-label="Seções do painel administrativo">
+          <button type="button" class="admin-tab active" id="adminOrdersTab" role="tab"
+            aria-selected="true" aria-controls="adminOrdersPanel" tabindex="0"
+            onclick="switchAdminTab('orders')" onkeydown="handleAdminTabKeydown(event)">Pedidos</button>
+          <button type="button" class="admin-tab" id="adminProductsTab" role="tab"
+            aria-selected="false" aria-controls="adminProductsPanel" tabindex="-1"
+            onclick="switchAdminTab('products')" onkeydown="handleAdminTabKeydown(event)">Produtos</button>
+        </div>
+        <section class="admin-tab-panel" id="adminOrdersPanel" role="tabpanel" aria-labelledby="adminOrdersTab">
+          <section class="admin-orders-section" aria-labelledby="adminOrdersTitle">
+            <div class="admin-orders-heading">
+              <div>
+                <h4 id="adminOrdersTitle">Pedidos</h4>
+                <p>Últimos 100 pedidos. O estoque precisa ser ajustado manualmente ao confirmar a venda.</p>
+              </div>
+              <button type="button" class="btn-secondary" onclick="loadAdminOrders()">Atualizar</button>
             </div>
-            <button type="button" class="btn-secondary" onclick="loadAdminOrders()">Atualizar</button>
-          </div>
-          <div class="admin-order-filters">
-            <div class="form-group">
-              <label for="adminOrderSearch">Buscar pedido</label>
-              <input type="search" id="adminOrderSearch" autocomplete="off"
-                placeholder="Nome, telefone ou número" oninput="renderAdminOrders()">
+            <div class="admin-order-filters">
+              <div class="form-group">
+                <label for="adminOrderSearch">Buscar pedido</label>
+                <input type="search" id="adminOrderSearch" autocomplete="off"
+                  placeholder="Nome, telefone ou número" oninput="renderAdminOrders()">
+              </div>
+              <div class="form-group">
+                <label for="adminOrderStatusFilter">Status</label>
+                <select id="adminOrderStatusFilter" onchange="renderAdminOrders()">
+                  <option value="">Todos os status</option>
+                  <option value="received">Recebido</option>
+                  <option value="confirmed">Confirmado</option>
+                  <option value="preparing">Em preparação</option>
+                  <option value="out_for_delivery">Saiu para entrega</option>
+                  <option value="delivered">Entregue</option>
+                  <option value="cancelled">Cancelado</option>
+                </select>
+              </div>
+              <button type="button" class="btn-secondary" onclick="clearAdminOrderFilters()">Limpar filtros</button>
             </div>
-            <div class="form-group">
-              <label for="adminOrderStatusFilter">Status</label>
-              <select id="adminOrderStatusFilter" onchange="renderAdminOrders()">
-                <option value="">Todos os status</option>
-                <option value="received">Recebido</option>
-                <option value="confirmed">Confirmado</option>
-                <option value="preparing">Em preparação</option>
-                <option value="out_for_delivery">Saiu para entrega</option>
-                <option value="delivered">Entregue</option>
-                <option value="cancelled">Cancelado</option>
-              </select>
+            <p class="admin-order-results" id="adminOrderResults" aria-live="polite"></p>
+            <div class="admin-orders" id="adminOrders">
+              <p class="admin-orders-empty">Carregando pedidos...</p>
             </div>
-            <button type="button" class="btn-secondary" onclick="clearAdminOrderFilters()">Limpar filtros</button>
-          </div>
-          <p class="admin-order-results" id="adminOrderResults" aria-live="polite"></p>
-          <div class="admin-orders" id="adminOrders">
-            <p class="admin-orders-empty">Carregando pedidos...</p>
-          </div>
+          </section>
         </section>
-        <div class="admin-stats">
-          <div class="stat-box">
-            <span>📦</span>
-            <strong id="adminTotalProducts">0</strong>
-            <span>Total</span>
+        <section class="admin-tab-panel" id="adminProductsPanel" role="tabpanel"
+          aria-labelledby="adminProductsTab" hidden>
+          <div class="admin-stats">
+            <div class="stat-box">
+              <span>📦</span>
+              <strong id="adminTotalProducts">0</strong>
+              <span>Total</span>
+            </div>
+            <div class="stat-box">
+              <span>✓</span>
+              <strong id="adminAvailableProducts">0</strong>
+              <span>Disponíveis</span>
+            </div>
+            <div class="stat-box">
+              <span>⚠</span>
+              <strong id="adminLowStockProducts">0</strong>
+              <span>Estoque Baixo</span>
+            </div>
+            <div class="stat-box">
+              <span>✕</span>
+              <strong id="adminOutOfStockProducts">0</strong>
+              <span>Esgotados</span>
+            </div>
           </div>
-          <div class="stat-box">
-            <span>✓</span>
-            <strong id="adminAvailableProducts">0</strong>
-            <span>Disponíveis</span>
+          <div class="admin-actions">
+            <button class="btn-primary" onclick="showAddProductForm()">+ Novo Produto</button>
           </div>
-          <div class="stat-box">
-            <span>⚠</span>
-            <strong id="adminLowStockProducts">0</strong>
-            <span>Estoque Baixo</span>
-          </div>
-          <div class="stat-box">
-            <span>✕</span>
-            <strong id="adminOutOfStockProducts">0</strong>
-            <span>Esgotados</span>
-          </div>
-        </div>
-        <div class="admin-actions">
-          <button class="btn-primary" onclick="showAddProductForm()">+ Novo Produto</button>
-        </div>
-        <div class="admin-products" id="adminProducts"></div>
+          <div class="admin-products" id="adminProducts"></div>
+        </section>
       </div>
     </div>
   </div>
