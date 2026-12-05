@@ -1725,6 +1725,16 @@ h1, h2, h3, h4, h5, h6 {
   gap: 12px;
 }
 
+.admin-orders-pagination {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.admin-orders-pagination[hidden] {
+  display: none;
+}
+
 .admin-order-card {
   min-width: 0;
   padding: 16px;

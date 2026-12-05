@@ -13,6 +13,9 @@ const ORDER_STATUSES = new Set([
   'delivered',
   'cancelled',
 ]);
+const ORDER_PAGE_SIZE = 100;
+const ORDER_ID_PATTERN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 function normalizeRows(result) {
   const rows = Array.isArray(result) ? result : result?.rows;
   if (!Array.isArray(rows)) throw new Error('Unexpected query result');
@@ -24,6 +27,32 @@ function normalizeOrder(row) {
     ...row,
     items: typeof row.items === 'string' ? JSON.parse(row.items) : row.items,
   };
+}
+
+function parseOrderCursor(value) {
+  if (value === undefined) return { ok: true, cursor: null };
+  if (typeof value !== 'string' || value.length > 200) return { ok: false };
+
+  try {
+    if (Buffer.from(value, 'base64url').toString('base64url') !== value) return { ok: false };
+    const parsed = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
+    const createdAt = Number(parsed?.createdAt);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)
+      || !Number.isSafeInteger(createdAt) || createdAt < 0
+      || typeof parsed.id !== 'string' || !ORDER_ID_PATTERN.test(parsed.id)) {
+      return { ok: false };
+    }
+    return { ok: true, cursor: { createdAt, id: parsed.id } };
+  } catch {
+    return { ok: false };
+  }
+}
+
+function encodeOrderCursor(order) {
+  return Buffer.from(JSON.stringify({
+    createdAt: Number(order.createdAt),
+    id: order.id,
+  })).toString('base64url');
 }
 
 async function ensureOrdersTable() {
@@ -53,6 +82,7 @@ async function ensureOrdersTable() {
     )
   `;
   await sql`CREATE INDEX IF NOT EXISTS orders_created_at_idx ON orders (created_at DESC)`;
+  await sql`CREATE INDEX IF NOT EXISTS orders_created_at_id_idx ON orders (created_at DESC, id DESC)`;
 }
 
 async function findOrderByRequestId(requestId) {
@@ -190,7 +220,7 @@ async function createOrder(data) {
   return { order: normalizeOrder(rows[0]), created: true };
 }
 
-async function listOrders() {
+async function listOrders(cursor) {
   await ensureOrdersTable();
   const result = await sql`
     SELECT
@@ -214,10 +244,21 @@ async function listOrders() {
       created_at AS "createdAt",
       updated_at AS "updatedAt"
     FROM orders
-    ORDER BY created_at DESC
-    LIMIT 100
+    WHERE (
+      ${cursor === null}
+      OR (created_at, id) < (${cursor?.createdAt ?? 0}::bigint, ${cursor?.id ?? ''}::text)
+    )
+    ORDER BY created_at DESC, id DESC
+    LIMIT ${ORDER_PAGE_SIZE + 1}
   `;
-  return normalizeRows(result).map(normalizeOrder);
+  const rows = normalizeRows(result);
+  const hasMore = rows.length > ORDER_PAGE_SIZE;
+  const items = rows.slice(0, ORDER_PAGE_SIZE).map(normalizeOrder);
+  return {
+    items,
+    hasMore,
+    nextCursor: hasMore ? encodeOrderCursor(items[items.length - 1]) : null,
+  };
 }
 
 export default async function handler(req, res) {
@@ -271,10 +312,15 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     if (!requireAdmin(req, res)) return;
+    const parsedCursor = parseOrderCursor(req.query?.cursor);
+    if (!parsedCursor.ok) {
+      res.status(400).json({ ok: false, message: 'Cursor de paginação inválido.' });
+      return;
+    }
     res.setHeader('Cache-Control', 'no-store');
     try {
-      const orders = await listOrders();
-      res.status(200).json({ ok: true, items: orders });
+      const page = await listOrders(parsedCursor.cursor);
+      res.status(200).json({ ok: true, ...page });
     } catch (error) {
       console.error('Failed to list orders', error);
       res.status(500).json({ ok: false, message: 'Não foi possível carregar os pedidos.' });

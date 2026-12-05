@@ -15,6 +15,9 @@ let imageUploadPromise = Promise.resolve();
 let imageUploadFailed = false;
 let imageUploadVersion = 0;
 let adminOrders = [];
+let adminOrdersCursor = null;
+let adminOrdersHasMore = false;
+let adminOrdersLoading = false;
 const legacySeedProductIds = new Set(['1', '2', '3', '4', '5', '6', '7', '8']);
 
 // Inicialização
@@ -736,6 +739,9 @@ async function adminLogout() {
       throw new Error(data?.message || 'Falha ao encerrar a sessão.');
     }
     adminOrders = [];
+    adminOrdersCursor = null;
+    adminOrdersHasMore = false;
+    updateAdminOrdersPagination();
     showAdminLogin();
     showNotification('Sessão encerrada.');
   } catch (error) {
@@ -823,28 +829,72 @@ function filterAdminOrders(orders, query, status) {
   });
 }
 
-async function loadAdminOrders() {
+async function loadAdminOrders({ append = false } = {}) {
   const container = document.getElementById('adminOrders');
-  if (!container) return;
-  container.innerHTML = '<p class="admin-orders-empty">Carregando pedidos...</p>';
+  if (!container || adminOrdersLoading) return;
+  if (append && (!adminOrdersHasMore || !adminOrdersCursor)) return;
+
+  if (!append) {
+    adminOrders = [];
+    adminOrdersCursor = null;
+    adminOrdersHasMore = false;
+    container.innerHTML = '<p class="admin-orders-empty">Carregando pedidos...</p>';
+    const results = document.getElementById('adminOrderResults');
+    if (results) results.textContent = '';
+  }
+  adminOrdersLoading = true;
+  updateAdminOrdersPagination();
 
   try {
-    const response = await fetch('/api/orders', { cache: 'no-store' });
+    const url = append ? `/api/orders?cursor=${encodeURIComponent(adminOrdersCursor)}` : '/api/orders';
+    const response = await fetch(url, { cache: 'no-store' });
     const data = await response.json().catch(() => null);
     if (response.status === 401) {
       showAdminLogin();
       throw new Error('Sua sessão expirou. Entre novamente para ver os pedidos.');
     }
-    if (!response.ok || !data?.ok || !Array.isArray(data.items)) {
+    if (!response.ok || !data?.ok || !Array.isArray(data.items)
+      || typeof data.hasMore !== 'boolean'
+      || (data.hasMore && (typeof data.nextCursor !== 'string' || !data.nextCursor))
+      || (!data.hasMore && data.nextCursor !== null)) {
       throw new Error(data?.message || 'Não foi possível carregar os pedidos.');
     }
-    adminOrders = data.items;
+
+    if (append) {
+      const existingIds = new Set(adminOrders.map(order => order.id));
+      adminOrders = [...adminOrders, ...data.items.filter(order => !existingIds.has(order.id))];
+    } else {
+      adminOrders = data.items;
+    }
+    adminOrdersCursor = data.nextCursor;
+    adminOrdersHasMore = data.hasMore;
     renderAdminOrders();
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Erro inesperado';
-    container.innerHTML = `<p class="admin-orders-empty">${escapeHtml(message)}</p>`;
+    if (!append) {
+      container.innerHTML = `<p class="admin-orders-empty">${escapeHtml(message)}</p>`;
+      const results = document.getElementById('adminOrderResults');
+      if (results) results.textContent = '';
+    }
     showNotification(message, 'error');
+  } finally {
+    adminOrdersLoading = false;
+    updateAdminOrdersPagination();
   }
+}
+
+function loadMoreAdminOrders() {
+  return loadAdminOrders({ append: true });
+}
+
+function updateAdminOrdersPagination() {
+  const pagination = document.getElementById('adminOrdersPagination');
+  const button = document.getElementById('loadMoreAdminOrders');
+  if (!pagination || !button) return;
+
+  pagination.hidden = !adminOrdersHasMore;
+  button.disabled = adminOrdersLoading;
+  button.textContent = adminOrdersLoading ? 'Carregando pedidos...' : 'Carregar mais pedidos';
 }
 
 function renderAdminOrders() {
@@ -857,15 +907,19 @@ function renderAdminOrders() {
 
   if (results) {
     results.textContent = adminOrders.length
-      ? `Exibindo ${filteredOrders.length} de ${adminOrders.length} pedidos`
+      ? `Exibindo ${filteredOrders.length} de ${adminOrders.length} pedidos${adminOrdersHasMore ? ' carregados' : ''}`
       : '';
   }
+  updateAdminOrdersPagination();
   if (adminOrders.length === 0) {
     container.innerHTML = '<p class="admin-orders-empty">Ainda não há pedidos registrados.</p>';
     return;
   }
   if (filteredOrders.length === 0) {
-    container.innerHTML = '<p class="admin-orders-empty">Nenhum pedido corresponde à busca ou aos filtros.</p>';
+    const message = adminOrdersHasMore
+      ? 'Nenhum pedido nas páginas carregadas. Carregue mais para pesquisar pedidos antigos.'
+      : 'Nenhum pedido corresponde à busca ou aos filtros.';
+    container.innerHTML = `<p class="admin-orders-empty">${message}</p>`;
     return;
   }
 
