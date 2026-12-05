@@ -1059,10 +1059,11 @@ h1, h2, h3, h4, h5, h6 {
 .cart-drawer {
   position: fixed;
   top: 0;
-  right: -400px;
+  right: -100%;
   width: 100%;
   max-width: 400px;
   height: 100vh;
+  height: 100dvh;
   background: var(--background);
   z-index: 1200;
   transition: right 0.3s ease;
@@ -1080,6 +1081,7 @@ h1, h2, h3, h4, h5, h6 {
   align-items: center;
   padding: 20px;
   border-bottom: 1px solid rgba(242, 193, 193, 0.3);
+  flex-shrink: 0;
 }
 
 .cart-header h3 {
@@ -2014,6 +2016,29 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Responsive */
 @media (max-width: 767px) {
+  .cart-drawer {
+    max-width: none;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+
+  .cart-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--background);
+  }
+
+  .cart-items {
+    flex: 0 0 auto;
+    overflow-y: visible;
+  }
+
+  .cart-footer {
+    flex: 0 0 auto;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+
   .brand-filter-select {
     flex-basis: 150px;
   }
