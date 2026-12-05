@@ -417,6 +417,24 @@ function closeCheckout() {
   }
 }
 
+function formatCheckoutPhone(input) {
+  let digits = input.value.replace(/\D/g, '');
+  if (digits.length > 11 && digits.startsWith('55')) digits = digits.slice(2);
+  digits = digits.slice(0, 11);
+
+  if (digits.length <= 2) {
+    input.value = digits ? `(${digits}` : '';
+    return;
+  }
+
+  const areaCode = digits.slice(0, 2);
+  const subscriber = digits.slice(2);
+  const prefixLength = subscriber.length > 8 ? 5 : 4;
+  input.value = `(${areaCode}) ${subscriber.slice(0, prefixLength)}${
+    subscriber.length > prefixLength ? `-${subscriber.slice(prefixLength)}` : ''
+  }`;
+}
+
 function formatCheckoutCep(input) {
   const digits = input.value.replace(/\D/g, '').slice(0, 8);
   input.value = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
