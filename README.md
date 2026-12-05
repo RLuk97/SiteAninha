@@ -27,7 +27,10 @@ Catálogo responsivo de produtos de beleza Natura, Avon e O Boticário. O client
 
 ```text
 api/
-  auth/login.js       Validação das credenciais administrativas
+  _lib/adminAuth.js   Assinatura e validação das sessões administrativas
+  auth/login.js       Validação de credenciais e criação da sessão
+  auth/session.js     Verificação da sessão atual
+  auth/logout.js      Encerramento da sessão
   catalog.js          Endpoint legado para catálogo em Blob
   products.js         API atual do catálogo persistido no Neon
   products/[id].js    Endpoint legado de produto individual
@@ -44,10 +47,12 @@ frontend/
 frontend/assets/images/
                       Ilustrações locais dos produtos Aquavibe
 package.json          Dependências Node e comando de desenvolvimento
+tests/
+  admin-auth*.test.js Testes de autenticação e autorização
 vercel.json           Regras de roteamento da Vercel
 ```
 
-As rotas `api/catalog.js`, `api/products/[id].js` e o backend em `backend/` são compatibilidade/legado. O frontend atual usa `api/products.js`, `api/upload.js` e `api/auth/login.js`.
+As rotas `api/catalog.js`, `api/products/[id].js` e o backend em `backend/` são compatibilidade/legado. O frontend atual usa `api/products.js`, `api/upload.js` e as rotas `api/auth/` para login, verificação e logout.
 
 ## Executar localmente
 
@@ -82,9 +87,15 @@ Acesse `http://localhost:8000`. Nessa prévia, o catálogo usa os produtos padr�
    BLOB_READ_WRITE_TOKEN=...
    ADMIN_USER=...
    ADMIN_PASS=...
+   ADMIN_SESSION_SECRET=...
    ```
 
    Use os valores dos serviços Neon e Vercel do próprio projeto. Não coloque credenciais no código nem as envie ao GitHub.
+   Gere `ADMIN_SESSION_SECRET` com pelo menos 32 bytes aleatórios, por exemplo:
+
+   ```powershell
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+   ```
 
 4. Inicie o ambiente local:
 
@@ -102,8 +113,9 @@ O arquivo `.env.local` não deve ser versionado. Arquivos `.env.*` são ignorado
 | --- | --- |
 | `DATABASE_URL` | String de conexão do banco Neon usado por `/api/products`. |
 | `BLOB_READ_WRITE_TOKEN` | Token de leitura e gravação criado ao conectar uma loja Vercel Blob. Necessário para o upload de imagens. |
-| `ADMIN_USER` | Usuário conferido pelo endpoint de login. |
-| `ADMIN_PASS` | Senha conferida pelo endpoint de login. |
+| `ADMIN_USER` | Usuário administrativo; não há credencial padrão no código. |
+| `ADMIN_PASS` | Senha administrativa forte; não há credencial padrão no código. |
+| `ADMIN_SESSION_SECRET` | Segredo aleatório usado para assinar sessões administrativas. Mantenha-o privado e igual em todas as instâncias do ambiente. |
 
 Na Vercel, configure as variáveis no projeto e nos ambientes necessários (Development, Preview e Production). Para as imagens do catálogo serem acessíveis aos clientes, a loja Blob deve permitir acesso público de leitura e estar conectada ao projeto. Depois de alterar variáveis na Vercel, faça um redeploy.
 
@@ -112,11 +124,13 @@ Na Vercel, configure as variáveis no projeto e nos ambientes necessários (Deve
 | Método e rota | Finalidade |
 | --- | --- |
 | `GET /api/products` | Lista os produtos persistidos no Neon; inicializa o catálogo padrão quando o banco ainda está vazio. |
-| `POST /api/products` | Cadastra um produto. |
-| `PUT /api/products?id=<id>` | Atualiza um produto existente. |
-| `DELETE /api/products?id=<id>` | Remove um produto. |
-| `POST /api/upload?filename=<nome>` | Recebe o arquivo binário e retorna a URL pública do Vercel Blob. Envie o tipo do arquivo no cabeçalho `Content-Type`. |
-| `POST /api/auth/login` | Confere usuário e senha usando `ADMIN_USER` e `ADMIN_PASS` quando definidos. |
+| `POST /api/products` | Cadastra um produto; exige sessão administrativa. |
+| `PUT /api/products?id=<id>` | Atualiza um produto existente; exige sessão administrativa. |
+| `DELETE /api/products?id=<id>` | Remove um produto; exige sessão administrativa. |
+| `POST /api/upload?filename=<nome>` | Recebe o arquivo binário e retorna a URL pública do Vercel Blob. Exige sessão administrativa; envie o tipo do arquivo no cabeçalho `Content-Type`. |
+| `POST /api/auth/login` | Confere `ADMIN_USER` e `ADMIN_PASS` e define um cookie de sessão `HttpOnly`. |
+| `GET /api/auth/session` | Verifica se o cookie de sessão ainda é válido. |
+| `POST /api/auth/logout` | Encerra a sessão administrativa no navegador. |
 
 O frontend aguarda o upload da imagem antes de salvar o produto. Se o upload falhar enquanto houver conexão, o produto não é salvo com uma imagem antiga por engano. A prévia de imagem local não substitui o armazenamento permanente.
 
@@ -132,9 +146,9 @@ O frontend aguarda o upload da imagem antes de salvar o produto. Se o upload fal
 
 ## Administração e segurança
 
-O acesso administrativo fica no próprio site, pelo botão **Área Admin**. Produtos, preços, estoque, marca, categoria e imagem são editados ali.
+O acesso administrativo fica no próprio site, pelo botão **Área Admin**. Produtos, preços, estoque, marca, categoria e imagem são editados ali. A autenticação é validada pelo servidor; operações de escrita no catálogo, upload de imagens e rotas legadas de alteração exigem uma sessão assinada. O cookie é `HttpOnly`, `SameSite=Strict`, tem validade de oito horas e é marcado `Secure` em produção. As rotas de leitura do catálogo permanecem públicas para os clientes.
 
-**Importante:** o estado `admin_auth` salvo no navegador é apenas uma indicação visual de login, e as rotas de criação, atualização e remoção em `/api/products` atualmente não validam uma sessão administrativa. Não trate a área administrativa como protegida contra alterações externas até que a autenticação seja aplicada também no servidor. Definir `ADMIN_USER` e `ADMIN_PASS` altera a validação do login, mas, sozinho, não protege as rotas de escrita.
+Configure `ADMIN_USER`, `ADMIN_PASS` e `ADMIN_SESSION_SECRET` nos ambientes Development, Preview e Production da Vercel antes de usar a área administrativa. Sem essas variáveis, o login e as operações administrativas ficam indisponíveis. Como uma versão anterior do frontend continha credenciais padrão, substitua a senha administrativa por uma nova antes de ativar o painel protegido. Nunca reutilize ou publique o segredo de sessão.
 
 ## Publicação
 

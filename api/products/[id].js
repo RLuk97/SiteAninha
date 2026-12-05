@@ -1,5 +1,6 @@
 export const config = { runtime: 'nodejs' };
 import { neon } from '@neondatabase/serverless';
+import { requireAdmin } from '../_lib/adminAuth.js';
 const sql = neon(process.env.DATABASE_URL);
 
 async function ensureTable() {
@@ -60,6 +61,12 @@ function parseJson(req) {
 
 export default async function handler(req, res) {
   const method = req.method;
+  if (method !== 'PUT' && method !== 'PATCH' && method !== 'DELETE') {
+    res.status(405).json({ ok: false, message: 'Método não permitido' });
+    return;
+  }
+  if (!requireAdmin(req, res)) return;
+
   let id = (req.query && req.query.id) || null;
   if (!id) {
     try {

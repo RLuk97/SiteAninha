@@ -1,5 +1,6 @@
 export const config = { runtime: 'nodejs' };
 import { neon } from '@neondatabase/serverless';
+import { requireAdmin } from './_lib/adminAuth.js';
 const sql = neon(process.env.DATABASE_URL);
 
 const seedProducts = [
@@ -137,6 +138,7 @@ export default async function handler(req, res) {
     return;
   }
   if (method === 'POST') {
+    if (!requireAdmin(req, res)) return;
     try {
       const data = await parseJson(req);
       const required = ['name', 'description', 'price', 'stock', 'category', 'brand', 'image', 'isAvailable'];
@@ -172,6 +174,7 @@ export default async function handler(req, res) {
     }
   }
   if (method === 'PUT') {
+    if (!requireAdmin(req, res)) return;
     const id = req.query?.id;
     if (!id) {
       res.status(400).json({ ok: false, message: 'ID do produto obrigatório' });
@@ -224,6 +227,7 @@ export default async function handler(req, res) {
     }
   }
   if (method === 'DELETE') {
+    if (!requireAdmin(req, res)) return;
     const id = req.query?.id;
     if (!id) {
       res.status(400).json({ ok: false, message: 'ID do produto obrigatório' });

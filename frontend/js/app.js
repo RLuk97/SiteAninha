@@ -538,14 +538,23 @@ function handleCheckout(e) {
 }
 
 // Admin
-function openAdmin() {
+async function openAdmin() {
   document.getElementById('adminModal').classList.add('active');
-  
-  // Verifica se já está logado
-  if (localStorage.getItem('admin_auth')) {
-    showAdminPanel();
-  } else {
-    showAdminLogin();
+  showAdminLogin();
+
+  try {
+    const res = await fetch('/api/auth/session', { cache: 'no-store' });
+    const data = await res.json();
+    if (res.ok && data?.ok && data.authenticated) {
+      showAdminPanel();
+      return;
+    }
+    if (res.status !== 401) {
+      throw new Error(data?.message || 'Não foi possível verificar a sessão administrativa.');
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Erro inesperado';
+    showNotification(message, 'error');
   }
 }
 
@@ -565,41 +574,46 @@ function showAdminPanel() {
   renderAdminProducts();
 }
 
-function handleAdminLogin(e) {
+async function handleAdminLogin(e) {
   e.preventDefault();
   
   const user = document.getElementById('adminUser').value;
   const pass = document.getElementById('adminPass').value;
-  
-  fetch(`${CONFIG.backendBaseUrl}/api/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ user, pass }),
-  })
-  .then(res => res.json().then(data => ({ ok: res.ok, data })))
-  .then(({ ok, data }) => {
-    if (ok && data.ok) {
-      localStorage.setItem('admin_auth', 'true');
+
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user, pass }),
+    });
+    const data = await res.json();
+    if (res.ok && data?.ok) {
       showAdminPanel();
       showNotification('Login realizado com sucesso!');
     } else {
-      showNotification('Usuário ou senha incorretos!', 'error');
+      showNotification(data?.message || 'Falha na autenticação.', 'error');
     }
-  })
-  .catch(() => {
-    if (user === CONFIG.adminUser && pass === CONFIG.adminPass) {
-      localStorage.setItem('admin_auth', 'true');
-      showAdminPanel();
-      showNotification('Login realizado (modo offline).');
-    } else {
-      showNotification('Falha na autenticação. Tente novamente.', 'error');
-    }
-  });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Erro inesperado';
+    showNotification(`Falha na autenticação: ${message}`, 'error');
+  } finally {
+    document.getElementById('adminPass').value = '';
+  }
 }
 
-function adminLogout() {
-  localStorage.removeItem('admin_auth');
-  showAdminLogin();
+async function adminLogout() {
+  try {
+    const res = await fetch('/api/auth/logout', { method: 'POST' });
+    const data = await res.json();
+    if (!res.ok || !data?.ok) {
+      throw new Error(data?.message || 'Falha ao encerrar a sessão.');
+    }
+    showAdminLogin();
+    showNotification('Sessão encerrada.');
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Erro inesperado';
+    showNotification(message, 'error');
+  }
 }
 
 function updateAdminStats() {
@@ -900,7 +914,7 @@ function handleImageFileChange() {
   imageUploadFailed = false;
   imageUploadPromise = (async () => {
     try {
-      const res = await fetch(`${CONFIG.backendBaseUrl}/api/upload?filename=${encodeURIComponent(file.name)}`, {
+      const res = await fetch(`/api/upload?filename=${encodeURIComponent(file.name)}`, {
         method: 'POST',
         headers: { 'Content-Type': file.type || 'application/octet-stream' },
         body: file,
