@@ -1664,6 +1664,29 @@ h1, h2, h3, h4, h5, h6 {
   font-size: 13px;
 }
 
+.admin-order-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(180px, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.admin-order-filters .form-group {
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.admin-order-filters .btn-secondary {
+  min-height: 46px;
+}
+
+.admin-order-results {
+  margin: 0 0 10px;
+  color: var(--text-light);
+  font-size: 13px;
+}
+
 .admin-orders {
   display: grid;
   gap: 12px;
@@ -1950,6 +1973,14 @@ h1, h2, h3, h4, h5, h6 {
   }
 
   .admin-order-actions {
+    width: 100%;
+  }
+
+  .admin-order-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-order-filters .btn-secondary {
     width: 100%;
   }
 
