@@ -767,6 +767,27 @@ function buildOrderStatusWhatsAppUrl(order) {
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
 
+function filterAdminOrders(orders, query, status) {
+  const search = query.trim().toLocaleLowerCase('pt-BR');
+  const searchDigits = search.replace(/\D/g, '');
+
+  return orders.filter(order => {
+    if (status && order.status !== status) return false;
+    if (!search) return true;
+
+    const orderNumber = String(order.orderNumber || '').toLocaleLowerCase('pt-BR');
+    const customerName = String(order.customerName || '').toLocaleLowerCase('pt-BR');
+    const customerPhone = String(order.customerPhone || '');
+    const phoneDigits = customerPhone.replace(/\D/g, '');
+    const internationalPhoneDigits = normalizeWhatsAppPhone(customerPhone) || phoneDigits;
+
+    return orderNumber.includes(search)
+      || customerName.includes(search)
+      || customerPhone.toLocaleLowerCase('pt-BR').includes(search)
+      || (searchDigits && (phoneDigits.includes(searchDigits) || internationalPhoneDigits.includes(searchDigits)));
+  });
+}
+
 async function loadAdminOrders() {
   const container = document.getElementById('adminOrders');
   if (!container) return;
@@ -794,12 +815,26 @@ async function loadAdminOrders() {
 function renderAdminOrders() {
   const container = document.getElementById('adminOrders');
   if (!container) return;
+  const results = document.getElementById('adminOrderResults');
+  const search = document.getElementById('adminOrderSearch')?.value || '';
+  const status = document.getElementById('adminOrderStatusFilter')?.value || '';
+  const filteredOrders = filterAdminOrders(adminOrders, search, status);
+
+  if (results) {
+    results.textContent = adminOrders.length
+      ? `Exibindo ${filteredOrders.length} de ${adminOrders.length} pedidos`
+      : '';
+  }
   if (adminOrders.length === 0) {
     container.innerHTML = '<p class="admin-orders-empty">Ainda não há pedidos registrados.</p>';
     return;
   }
+  if (filteredOrders.length === 0) {
+    container.innerHTML = '<p class="admin-orders-empty">Nenhum pedido corresponde à busca ou aos filtros.</p>';
+    return;
+  }
 
-  container.innerHTML = adminOrders.map(order => {
+  container.innerHTML = filteredOrders.map(order => {
     const items = Array.isArray(order.items) ? order.items : [];
     const orderDate = new Date(Number(order.createdAt));
     const dateLabel = Number.isFinite(orderDate.getTime())
@@ -866,6 +901,12 @@ function renderAdminOrders() {
   container.querySelectorAll('[data-delete-order-id]').forEach(button => {
     button.addEventListener('click', () => deleteAdminOrder(button.dataset.deleteOrderId));
   });
+}
+
+function clearAdminOrderFilters() {
+  document.getElementById('adminOrderSearch').value = '';
+  document.getElementById('adminOrderStatusFilter').value = '';
+  renderAdminOrders();
 }
 
 async function updateAdminOrderStatus(select) {

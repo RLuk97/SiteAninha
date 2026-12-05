@@ -438,6 +438,27 @@
             </div>
             <button type="button" class="btn-secondary" onclick="loadAdminOrders()">Atualizar</button>
           </div>
+          <div class="admin-order-filters">
+            <div class="form-group">
+              <label for="adminOrderSearch">Buscar pedido</label>
+              <input type="search" id="adminOrderSearch" autocomplete="off"
+                placeholder="Nome, telefone ou número" oninput="renderAdminOrders()">
+            </div>
+            <div class="form-group">
+              <label for="adminOrderStatusFilter">Status</label>
+              <select id="adminOrderStatusFilter" onchange="renderAdminOrders()">
+                <option value="">Todos os status</option>
+                <option value="received">Recebido</option>
+                <option value="confirmed">Confirmado</option>
+                <option value="preparing">Em preparação</option>
+                <option value="out_for_delivery">Saiu para entrega</option>
+                <option value="delivered">Entregue</option>
+                <option value="cancelled">Cancelado</option>
+              </select>
+            </div>
+            <button type="button" class="btn-secondary" onclick="clearAdminOrderFilters()">Limpar filtros</button>
+          </div>
+          <p class="admin-order-results" id="adminOrderResults" aria-live="polite"></p>
           <div class="admin-orders" id="adminOrders">
             <p class="admin-orders-empty">Carregando pedidos...</p>
           </div>
