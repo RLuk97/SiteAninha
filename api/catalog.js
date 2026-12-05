@@ -1,5 +1,6 @@
 export const config = { runtime: 'nodejs' };
 import { put, list } from '@vercel/blob';
+import { requireAdmin } from './_lib/adminAuth.js';
 
 const FILENAME = 'catalog.json';
 
@@ -26,6 +27,7 @@ export default async function handler(req, res) {
     return;
   }
   if (req.method === 'PUT') {
+    if (!requireAdmin(req, res)) return;
     try {
       const items = req.body?.items;
       if (!Array.isArray(items)) {

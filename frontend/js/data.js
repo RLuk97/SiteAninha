@@ -260,7 +260,4 @@ const CONFIG = {
   deliveryFee: 15,
   freeDeliveryThreshold: 200,
   whatsappNumber: '5592984663068',
-  adminUser: 'AnaSantos',
-  adminPass: 'Asantos1969',
-  backendBaseUrl: '',
 };

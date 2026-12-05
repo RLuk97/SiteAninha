@@ -1,11 +1,13 @@
 export const config = { runtime: 'nodejs' };
 import { put } from '@vercel/blob';
+import { requireAdmin } from './_lib/adminAuth.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.status(405).json({ ok: false, message: 'Método não permitido' });
     return;
   }
+  if (!requireAdmin(req, res)) return;
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
     res.status(503).json({
       ok: false,
