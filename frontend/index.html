@@ -388,10 +388,14 @@
         </div>
         
         <div class="checkout-info">
-          <p>ℹ️ Ao finalizar, você será redirecionado para o WhatsApp onde confirmaremos seu pedido.</p>
+          <p>ℹ️ Ao finalizar, seu pedido será registrado para acompanhamento da consultora e você será redirecionado ao WhatsApp.</p>
+        </div>
+        <div class="form-check checkout-data-consent">
+          <input type="checkbox" id="checkoutDataConsent" required>
+          <label for="checkoutDataConsent">Autorizo guardar meus dados de contato e entrega para processar e acompanhar este pedido. Eles ficarão no painel da consultora até serem removidos. A localização GPS só será guardada se eu a solicitar e autorizar.</label>
         </div>
         
-        <button type="submit" class="btn-primary btn-whatsapp">
+        <button type="submit" id="checkoutSubmitButton" class="btn-primary btn-whatsapp">
           💬 Enviar Pedido pelo WhatsApp
         </button>
       </form>
@@ -424,6 +428,18 @@
           <h3>Painel Administrativo</h3>
           <button class="btn-secondary" onclick="adminLogout()">Sair</button>
         </div>
+        <section class="admin-orders-section" aria-labelledby="adminOrdersTitle">
+          <div class="admin-orders-heading">
+            <div>
+              <h4 id="adminOrdersTitle">Pedidos</h4>
+              <p>Últimos 100 pedidos. O estoque precisa ser ajustado manualmente ao confirmar a venda.</p>
+            </div>
+            <button type="button" class="btn-secondary" onclick="loadAdminOrders()">Atualizar</button>
+          </div>
+          <div class="admin-orders" id="adminOrders">
+            <p class="admin-orders-empty">Carregando pedidos...</p>
+          </div>
+        </section>
         <div class="admin-stats">
           <div class="stat-box">
             <span>📦</span>

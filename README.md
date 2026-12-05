@@ -32,6 +32,7 @@ api/
   auth/session.js     Verificação da sessão atual
   auth/logout.js      Encerramento da sessão
   catalog.js          Endpoint legado para catálogo em Blob
+  orders.js           Registro e acompanhamento administrativo de pedidos
   products.js         API atual do catálogo persistido no Neon
   products/[id].js    Endpoint legado de produto individual
   upload.js           Envio de imagem ao Vercel Blob
@@ -49,6 +50,7 @@ frontend/assets/images/
 package.json          Dependências Node e comando de desenvolvimento
 tests/
   admin-auth*.test.js Testes de autenticação e autorização
+  order-validation.test.js Validação dos dados e totais de pedidos
 vercel.json           Regras de roteamento da Vercel
 ```
 
@@ -127,6 +129,10 @@ Na Vercel, configure as variáveis no projeto e nos ambientes necessários (Deve
 | `POST /api/products` | Cadastra um produto; exige sessão administrativa. |
 | `PUT /api/products?id=<id>` | Atualiza um produto existente; exige sessão administrativa. |
 | `DELETE /api/products?id=<id>` | Remove um produto; exige sessão administrativa. |
+| `POST /api/orders` | Registra um pedido a partir do checkout, valida itens e preços atuais no banco e exige consentimento do cliente. |
+| `GET /api/orders` | Lista os 100 pedidos mais recentes; exige sessão administrativa. |
+| `PATCH /api/orders?id=<id>` | Atualiza o status do pedido; exige sessão administrativa. |
+| `DELETE /api/orders?id=<id>` | Exclui um pedido; exige sessão administrativa. |
 | `POST /api/upload?filename=<nome>` | Recebe o arquivo binário e retorna a URL pública do Vercel Blob. Exige sessão administrativa; envie o tipo do arquivo no cabeçalho `Content-Type`. |
 | `POST /api/auth/login` | Confere `ADMIN_USER` e `ADMIN_PASS` e define um cookie de sessão `HttpOnly`. |
 | `GET /api/auth/session` | Verifica se o cookie de sessão ainda é válido. |
@@ -141,12 +147,17 @@ O frontend aguarda o upload da imagem antes de salvar o produto. Se o upload fal
 3. O cliente pode filtrar por marca/categoria e pesquisar pelo nome ou descrição.
 4. O carrinho fica no `localStorage` do navegador; não é compartilhado entre dispositivos.
 5. No checkout, o CEP pode preencher rua, bairro e cidade. O cliente confirma o endereço e informa o número.
-6. O botão de localização solicita permissão do navegador. Se o cliente negar ou a localização não estiver disponível, o endereço continua sendo enviado normalmente.
-7. Ao finalizar, o site monta a mensagem do pedido e abre o WhatsApp. O pedido só é confirmado depois da conversa com a loja.
+6. O cliente precisa autorizar o armazenamento dos dados de contato e entrega para registrar o pedido. A localização só é armazenada quando ele a solicita e concede permissão.
+7. Ao finalizar, o servidor valida disponibilidade e preços atuais, registra o pedido e devolve um número. Só então o site abre o WhatsApp com esse número e os valores confirmados. Se o registro falhar, o carrinho permanece intacto para nova tentativa.
+8. A consultora acompanha e atualiza os pedidos no painel administrativo. O cliente não precisa criar conta; o estoque do catálogo não é alterado automaticamente e deve ser ajustado pela consultora quando confirmar a venda.
 
 ## Administração e segurança
 
-O acesso administrativo fica no próprio site, pelo botão **Área Admin**. Produtos, preços, estoque, marca, categoria e imagem são editados ali. A autenticação é validada pelo servidor; operações de escrita no catálogo, upload de imagens e rotas legadas de alteração exigem uma sessão assinada. O cookie é `HttpOnly`, `SameSite=Strict`, tem validade de oito horas e é marcado `Secure` em produção. As rotas de leitura do catálogo permanecem públicas para os clientes.
+O acesso administrativo fica no próprio site, pelo botão **Área Admin**. Produtos, preços, estoque, marca, categoria e imagem são editados ali. A consultora também pode ver os 100 pedidos mais recentes, atualizar o status (recebido, confirmado, em preparação, saiu para entrega, entregue ou cancelado) e excluir pedidos manualmente. Os pedidos são mantidos até serem removidos pela consultora; não há expiração automática. O cliente não precisa de conta e acompanha o pedido pelo WhatsApp.
+
+A autenticação é validada pelo servidor; operações de escrita no catálogo, upload de imagens e rotas administrativas de pedidos exigem uma sessão assinada. O cookie é `HttpOnly`, `SameSite=Strict`, tem validade de oito horas e é marcado `Secure` em produção. O endpoint público de criação de pedido valida o consentimento, os dados e os produtos/preços no banco. As rotas de leitura do catálogo permanecem públicas para os clientes.
+
+O nome, telefone, CEP, endereço, itens, pagamento, status e horário do consentimento ficam no banco para processar o pedido. Coordenadas GPS só são armazenadas se o cliente solicitar a localização e autorizar o navegador. Os dados ficam disponíveis apenas no painel protegido e podem ser removidos manualmente pela consultora. O estoque do catálogo não é reservado nem deduzido automaticamente.
 
 Configure `ADMIN_USER`, `ADMIN_PASS` e `ADMIN_SESSION_SECRET` nos ambientes Development, Preview e Production da Vercel antes de usar a área administrativa. Sem essas variáveis, o login e as operações administrativas ficam indisponíveis. Como uma versão anterior do frontend continha credenciais padrão, substitua a senha administrativa por uma nova antes de ativar o painel protegido. Nunca reutilize ou publique o segredo de sessão.
 
