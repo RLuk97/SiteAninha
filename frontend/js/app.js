@@ -204,7 +204,11 @@ function getStockClass(product) {
 
 function getStockText(product) {
   if (!product.isAvailable || product.stock === 0) return 'Esgotado';
-  if (product.stock <= 5) return `Apenas ${product.stock} unidades`;
+  if (product.stock <= 5) {
+    return product.stock === 1
+      ? 'Apenas 1 unidade'
+      : `Apenas ${product.stock} unidades`;
+  }
   return 'Em estoque';
 }
 
