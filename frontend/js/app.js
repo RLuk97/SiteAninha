@@ -749,6 +749,24 @@ const ORDER_STATUS_LABELS = {
   cancelled: 'Cancelado',
 };
 
+function normalizeWhatsAppPhone(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (digits.length === 10 || digits.length === 11) return `55${digits}`;
+  if (digits.startsWith('55') && (digits.length === 12 || digits.length === 13)) return digits;
+  return null;
+}
+
+function buildOrderStatusWhatsAppUrl(order) {
+  const phone = normalizeWhatsAppPhone(order.customerPhone);
+  if (!phone) return null;
+
+  const firstName = String(order.customerName || '').trim().split(/\s+/)[0];
+  const greeting = firstName ? `Olá, ${firstName}!` : 'Olá!';
+  const status = ORDER_STATUS_LABELS[order.status] || 'atualizado';
+  const message = `${greeting} O status do seu pedido ${order.orderNumber} foi atualizado para: ${status}.`;
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+}
+
 async function loadAdminOrders() {
   const container = document.getElementById('adminOrders');
   if (!container) return;
@@ -787,7 +805,8 @@ function renderAdminOrders() {
     const dateLabel = Number.isFinite(orderDate.getTime())
       ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(orderDate)
       : 'Data indisponível';
-    const phoneDigits = String(order.customerPhone || '').replace(/\D/g, '');
+    const whatsappPhone = normalizeWhatsAppPhone(order.customerPhone);
+    const whatsappUrl = buildOrderStatusWhatsAppUrl(order);
     const address = [
       `${order.address}, nº ${order.addressNumber}`,
       order.complement && `Complemento: ${order.complement}`,
@@ -822,12 +841,13 @@ function renderAdminOrders() {
         </div>
         <div class="admin-order-contact">
           <strong>${escapeHtml(order.customerName)}</strong>
-          ${phoneDigits ? `<a href="https://wa.me/${phoneDigits}" target="_blank" rel="noopener">${escapeHtml(order.customerPhone)}</a>` : ''}
+          ${whatsappPhone ? `<a href="https://wa.me/${whatsappPhone}" target="_blank" rel="noopener">${escapeHtml(order.customerPhone)}</a>` : escapeHtml(order.customerPhone)}
         </div>
         <p class="admin-order-address">${escapeHtml(address)}</p>
         <div class="admin-order-links">
           <a href="${mapUrl}" target="_blank" rel="noopener">Ver endereço no mapa</a>
           ${hasCoordinates ? '<span class="admin-order-date">GPS autorizado</span>' : ''}
+          ${whatsappUrl ? `<a class="admin-order-whatsapp" href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener">Avisar cliente no WhatsApp</a>` : ''}
         </div>
         <ul class="admin-order-items">
           ${items.map(item => `<li>${escapeHtml(item.quantity)}x ${escapeHtml(item.name)} — ${formatPrice(item.lineTotal)}</li>`).join('')}

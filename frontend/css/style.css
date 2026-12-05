@@ -1759,6 +1759,18 @@ h1, h2, h3, h4, h5, h6 {
   text-decoration: none;
 }
 
+.admin-order-links .admin-order-whatsapp {
+  padding: 7px 10px;
+  border-radius: var(--radius);
+  background: #25d366;
+  color: white;
+  font-weight: 600;
+}
+
+.admin-order-links .admin-order-whatsapp:hover {
+  background: #1da851;
+}
+
 .admin-order-status {
   min-height: 40px;
   max-width: 190px;
