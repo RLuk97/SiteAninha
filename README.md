@@ -130,7 +130,7 @@ Na Vercel, configure as variáveis no projeto e nos ambientes necessários (Deve
 | `PUT /api/products?id=<id>` | Atualiza um produto existente; exige sessão administrativa. |
 | `DELETE /api/products?id=<id>` | Remove um produto; exige sessão administrativa. |
 | `POST /api/orders` | Registra um pedido a partir do checkout, valida itens e preços atuais no banco e exige consentimento do cliente. |
-| `GET /api/orders` | Lista os 100 pedidos mais recentes; exige sessão administrativa. |
+| `GET /api/orders` | Lista até 100 pedidos por página; aceite o cursor retornado para carregar a próxima página. Exige sessão administrativa. |
 | `PATCH /api/orders?id=<id>` | Atualiza o status do pedido; exige sessão administrativa. |
 | `DELETE /api/orders?id=<id>` | Exclui um pedido; exige sessão administrativa. |
 | `POST /api/upload?filename=<nome>` | Recebe o arquivo binário e retorna a URL pública do Vercel Blob. Exige sessão administrativa; envie o tipo do arquivo no cabeçalho `Content-Type`. |
@@ -153,7 +153,7 @@ O frontend aguarda o upload da imagem antes de salvar o produto. Se o upload fal
 
 ## Administração e segurança
 
-O acesso administrativo fica no próprio site, pelo botão **Área Admin**. O painel é dividido nas abas **Pedidos** (busca, filtros, atualização de status, atalho manual para WhatsApp e exclusão) e **Produtos** (resumo do estoque, cadastro, edição e remoção). A consultora pode ver os 100 pedidos mais recentes. Cada pedido oferece um atalho para abrir o WhatsApp do cliente com uma mensagem sobre o status atual já preenchida; a consultora revisa e envia manualmente, sem integração paga com a API do WhatsApp. Os pedidos são mantidos até serem removidos pela consultora; não há expiração automática. O cliente não precisa de conta e acompanha o pedido pelo WhatsApp.
+O acesso administrativo fica no próprio site, pelo botão **Área Admin**. O painel é dividido nas abas **Pedidos** (busca, filtros, atualização de status, atalho manual para WhatsApp e exclusão) e **Produtos** (resumo do estoque, cadastro, edição e remoção). A consultora carrega o histórico completo de pedidos em páginas de até 100 registros. Cada pedido oferece um atalho para abrir o WhatsApp do cliente com uma mensagem sobre o status atual já preenchida; a consultora revisa e envia manualmente, sem integração paga com a API do WhatsApp. Os pedidos são mantidos até serem removidos pela consultora; não há expiração automática. O cliente não precisa de conta e acompanha o pedido pelo WhatsApp.
 
 A autenticação é validada pelo servidor; operações de escrita no catálogo, upload de imagens e rotas administrativas de pedidos exigem uma sessão assinada. O cookie é `HttpOnly`, `SameSite=Strict`, tem validade de oito horas e é marcado `Secure` em produção. O endpoint público de criação de pedido valida o consentimento, os dados e os produtos/preços no banco. As rotas de leitura do catálogo permanecem públicas para os clientes.
 

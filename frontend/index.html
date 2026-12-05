@@ -443,7 +443,7 @@
             <div class="admin-orders-heading">
               <div>
                 <h4 id="adminOrdersTitle">Pedidos</h4>
-                <p>Últimos 100 pedidos. O estoque precisa ser ajustado manualmente ao confirmar a venda.</p>
+                <p>Pedidos carregados em blocos de 100. O estoque precisa ser ajustado manualmente ao confirmar a venda.</p>
               </div>
               <button type="button" class="btn-secondary" onclick="loadAdminOrders()">Atualizar</button>
             </div>
@@ -470,6 +470,10 @@
             <p class="admin-order-results" id="adminOrderResults" aria-live="polite"></p>
             <div class="admin-orders" id="adminOrders">
               <p class="admin-orders-empty">Carregando pedidos...</p>
+            </div>
+            <div class="admin-orders-pagination" id="adminOrdersPagination" hidden>
+              <button type="button" class="btn-secondary" id="loadMoreAdminOrders"
+                onclick="loadMoreAdminOrders()">Carregar mais pedidos</button>
             </div>
           </section>
         </section>
