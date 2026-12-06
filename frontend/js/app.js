@@ -128,11 +128,6 @@ function getStockBadge(product) {
 
 function setCategory(category) {
   currentCategory = category;
-  document.querySelectorAll('.category-filters .filter-btn').forEach(btn => {
-    const active = btn.dataset.category === category;
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-pressed', String(active));
-  });
   renderProducts();
 }
 

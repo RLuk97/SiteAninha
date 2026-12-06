@@ -174,22 +174,24 @@
             </svg>
             <input type="text" id="searchInput" placeholder="Buscar produtos..." onkeyup="filterProducts()">
           </div>
+        </div>
+        <div class="filters-select-row">
+          <select id="categoryFilter" class="category-filter-select" aria-label="Filtrar por categoria" onchange="setCategory(this.value)">
+            <option value="all">Todas as categorias</option>
+            <option value="perfumes">Perfumes</option>
+            <option value="colonias">Colônias</option>
+            <option value="kits">KITs</option>
+            <option value="cabelo">Cabelo</option>
+            <option value="corpo">Corpo</option>
+            <option value="maquiagem">Maquiagem</option>
+            <option value="skincare">Skincare</option>
+          </select>
           <select id="brandFilter" class="brand-filter-select" aria-label="Filtrar por marca" onchange="setBrand(this.value)">
             <option value="all">Todas as marcas</option>
             <option value="Avon">Avon</option>
             <option value="Natura">Natura</option>
             <option value="O Boticário">O Boticário</option>
           </select>
-        </div>
-        <div class="category-filters">
-          <button class="filter-btn active" data-category="all" aria-pressed="true" onclick="setCategory('all')">Todos</button>
-          <button class="filter-btn" data-category="perfumes" aria-pressed="false" onclick="setCategory('perfumes')">Perfumes</button>
-          <button class="filter-btn" data-category="colonias" aria-pressed="false" onclick="setCategory('colonias')">Colônias</button>
-          <button class="filter-btn" data-category="kits" aria-pressed="false" onclick="setCategory('kits')">KITs</button>
-          <button class="filter-btn" data-category="cabelo" aria-pressed="false" onclick="setCategory('cabelo')">Cabelo</button>
-          <button class="filter-btn" data-category="corpo" aria-pressed="false" onclick="setCategory('corpo')">Corpo</button>
-          <button class="filter-btn" data-category="maquiagem" aria-pressed="false" onclick="setCategory('maquiagem')">Maquiagem</button>
-          <button class="filter-btn" data-category="skincare" aria-pressed="false" onclick="setCategory('skincare')">Skincare</button>
         </div>
       </div>
       
