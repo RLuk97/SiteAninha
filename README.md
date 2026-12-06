@@ -5,7 +5,7 @@ Catálogo responsivo de produtos de beleza Natura, Avon e O Boticário. O client
 ## Funcionalidades
 
 - Catálogo responsivo, com busca e ordenação alfabética.
-- Filtros combináveis por categoria e marca.
+- Filtros combináveis por categoria (Perfumes, Colônias, KITs, Cabelo, Corpo, Maquiagem e Skincare) e marca.
 - Detalhes do produto, preço, disponibilidade e quantidade em estoque.
 - Carrinho salvo no navegador.
 - Área administrativa para cadastrar, editar e remover produtos.

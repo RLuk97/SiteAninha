@@ -249,6 +249,7 @@ const categories = {
   all: 'Todos',
   perfumes: 'Perfumes',
   colonias: 'Colônias',
+  kits: 'KITs',
   cabelo: 'Cabelo',
   corpo: 'Corpo',
   maquiagem: 'Maquiagem',
