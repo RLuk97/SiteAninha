@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   await initProducts();
   initCart();
   renderProducts();
+  renderNewArrivals();
   initSlider();
   initHeader();
 });
@@ -108,7 +109,28 @@ function renderProducts() {
     return;
   }
   
-  grid.innerHTML = filtered.map(product => `
+  grid.innerHTML = renderProductCards(filtered);
+}
+
+function renderNewArrivals() {
+  const section = document.getElementById('newArrivals');
+  const grid = document.getElementById('newArrivalsGrid');
+  if (!section || !grid) return;
+
+  const latestProducts = products
+    .filter(product => {
+      const createdAt = Number(product.createdAt);
+      return product.isAvailable && product.stock > 0 && Number.isFinite(createdAt) && createdAt > 0;
+    })
+    .sort((a, b) => Number(b.createdAt) - Number(a.createdAt) || compareProductsByName(a, b))
+    .slice(0, 4);
+
+  section.hidden = latestProducts.length === 0;
+  grid.innerHTML = renderProductCards(latestProducts);
+}
+
+function renderProductCards(items) {
+  return items.map(product => `
     <div class="product-card" onclick="openProductModal('${product.id}')">
       <div class="product-image">
         <img src="${product.image}" alt="${product.name}" loading="lazy">
@@ -1187,7 +1209,8 @@ async function handleProductFormSubmit(e) {
       if (index !== -1) products[index] = { ...products[index], ...productData };
       showNotification('Salvo apenas neste dispositivo (sem conexão).', 'warning');
     } else {
-      const newProduct = { id: Date.now().toString(), ...productData };
+      const createdAt = Date.now();
+      const newProduct = { id: createdAt.toString(), ...productData, createdAt, updatedAt: createdAt };
       products.unshift(newProduct);
       showNotification('Salvo apenas neste dispositivo (sem conexão).', 'warning');
     }
@@ -1195,6 +1218,7 @@ async function handleProductFormSubmit(e) {
   
   saveProducts();
   renderProducts();
+  renderNewArrivals();
   updateAdminStats();
   renderAdminProducts();
   closeProductForm();
@@ -1217,6 +1241,7 @@ async function deleteProduct(productId) {
   products = products.filter(p => p.id !== productId);
   saveProducts();
   renderProducts();
+  renderNewArrivals();
   updateAdminStats();
   renderAdminProducts();
   showNotification('Produto excluído!');
