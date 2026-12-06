@@ -73,16 +73,30 @@ function getFilteredProducts() {
 }
 
 function sortProductsAlphabetically(items) {
-  return [...items].sort((a, b) =>
-    a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' })
-  );
+  return [...items].sort(compareProductsByName);
+}
+
+function compareProductsByName(a, b) {
+  return a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' });
+}
+
+function sortCatalogProducts(items) {
+  const sortOrder = document.getElementById('sortFilter')?.value || 'name';
+  const sortedItems = [...items];
+  if (sortOrder === 'price-asc') {
+    return sortedItems.sort((a, b) => a.price - b.price || compareProductsByName(a, b));
+  }
+  if (sortOrder === 'price-desc') {
+    return sortedItems.sort((a, b) => b.price - a.price || compareProductsByName(a, b));
+  }
+  return sortedItems.sort(compareProductsByName);
 }
 
 function renderProducts() {
   const grid = document.getElementById('productsGrid');
   if (!grid) return;
   
-  const filtered = sortProductsAlphabetically(getFilteredProducts());
+  const filtered = sortCatalogProducts(getFilteredProducts());
   
   if (filtered.length === 0) {
     grid.innerHTML = `
