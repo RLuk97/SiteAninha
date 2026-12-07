@@ -1329,6 +1329,19 @@ h1, h2, h3, h4, h5, h6 {
 .product-detail-modal {
   width: min(920px, 100%);
   max-width: 920px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: 90vh;
+  max-height: calc(100dvh - 40px);
+}
+
+.product-detail-modal .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .modal.active .modal-content {
@@ -1425,6 +1438,13 @@ h1, h2, h3, h4, h5, h6 {
 .product-modal-info .description {
   color: var(--text-light);
   margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.product-modal-info .description p {
+  margin: 0;
 }
 
 .product-modal-info .price-stock {
@@ -1455,6 +1475,46 @@ h1, h2, h3, h4, h5, h6 {
 
 .product-modal-info .stock.out {
   color: var(--danger);
+}
+
+.scroll-navigation {
+  position: fixed;
+  right: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 1090;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  border-radius: 50%;
+  background: rgba(255, 249, 247, 0.32);
+  color: var(--text);
+  box-shadow: 0 4px 16px rgba(64, 54, 56, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.scroll-navigation:hover {
+  background: rgba(255, 249, 247, 0.48);
+  transform: translateY(-2px);
+}
+
+.scroll-navigation svg {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s ease;
+}
+
+.scroll-navigation.at-bottom svg {
+  transform: rotate(180deg);
 }
 
 .quantity-selector {

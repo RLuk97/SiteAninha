@@ -28,6 +28,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderNewArrivals();
   initSlider();
   initHeader();
+  initScrollNavigation();
 });
 
 // Produtos
@@ -192,7 +193,7 @@ function openProductModal(productId) {
       <div class="product-modal-info">
         <span class="brand">${product.brand}</span>
         <h2>${product.name}</h2>
-        <p class="description">${product.description}</p>
+        ${formatProductDescription(product.description)}
         <div class="price-stock">
           <span class="price">${formatPrice(product.price)}</span>
           <span class="stock ${getStockClass(product)}">${getStockText(product)}</span>
@@ -214,6 +215,17 @@ function openProductModal(productId) {
   `;
   
   modal.classList.add('active');
+}
+
+function formatProductDescription(description) {
+  const paragraphs = String(description ?? '')
+    .split(/\s*[•●]\s*|\r?\n+/)
+    .map(paragraph => paragraph.trim())
+    .filter(Boolean);
+
+  return `<div class="description">${paragraphs
+    .map(paragraph => `<p>${escapeHtml(paragraph)}</p>`)
+    .join('')}</div>`;
 }
 
 function closeProductModal() {
@@ -1297,6 +1309,32 @@ function initHeader() {
       header.classList.remove('scrolled');
     }
   });
+}
+
+function initScrollNavigation() {
+  const button = document.getElementById('scrollNavigation');
+
+  const updateDirection = () => {
+    const atBottom = window.scrollY + window.innerHeight >=
+      document.documentElement.scrollHeight - 64;
+
+    button.classList.toggle('at-bottom', atBottom);
+    button.setAttribute('aria-label', atBottom ? 'Voltar ao topo' : 'Rolar para baixo');
+  };
+
+  button.addEventListener('click', () => {
+    const atBottom = window.scrollY + window.innerHeight >=
+      document.documentElement.scrollHeight - 64;
+
+    window.scrollTo({
+      top: atBottom ? 0 : window.scrollY + window.innerHeight * 0.85,
+      behavior: 'smooth',
+    });
+  });
+
+  window.addEventListener('scroll', updateDirection, { passive: true });
+  window.addEventListener('resize', updateDirection);
+  updateDirection();
 }
 
 // Mobile menu
