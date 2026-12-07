@@ -1438,9 +1438,17 @@ h1, h2, h3, h4, h5, h6 {
 .product-modal-info .description {
   color: var(--text-light);
   margin-bottom: 20px;
+}
+
+.product-modal-info ul.description {
+  padding-left: 20px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.product-modal-info ul.description li::marker {
+  color: var(--primary);
 }
 
 .product-modal-info .description p {

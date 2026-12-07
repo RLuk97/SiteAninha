@@ -223,9 +223,13 @@ function formatProductDescription(description) {
     .map(paragraph => paragraph.trim())
     .filter(Boolean);
 
-  return `<div class="description">${paragraphs
-    .map(paragraph => `<p>${escapeHtml(paragraph)}</p>`)
-    .join('')}</div>`;
+  if (paragraphs.length <= 1) {
+    return `<p class="description">${escapeHtml(paragraphs[0] || '')}</p>`;
+  }
+
+  return `<ul class="description">${paragraphs
+    .map(paragraph => `<li>${escapeHtml(paragraph)}</li>`)
+    .join('')}</ul>`;
 }
 
 function closeProductModal() {
