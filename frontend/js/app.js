@@ -140,7 +140,6 @@ function renderProductCards(items) {
       </div>
       <div class="product-info">
         <h3>${product.name}</h3>
-        <p>${product.description}</p>
         <div class="product-footer">
           <span class="product-price">${formatPrice(product.price)}</span>
           <button class="btn-add" onclick="event.stopPropagation(); addToCart('${product.id}')" 
