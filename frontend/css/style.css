@@ -187,18 +187,13 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .logo-icon {
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
-  aspect-ratio: 1;
-  background: linear-gradient(135deg, var(--primary), var(--secondary));
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-size: 20px;
-  line-height: 1;
+  width: 60px;
+  height: 42px;
+  flex: 0 0 60px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.9);
+  object-fit: contain;
 }
 
 .logo-text h1 {
@@ -1617,15 +1612,10 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .admin-logo {
-  width: 64px;
-  height: 64px;
-  background: linear-gradient(135deg, var(--primary), var(--secondary));
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 112px;
+  height: 72px;
+  object-fit: contain;
   margin: 0 auto 20px;
-  font-size: 32px;
 }
 
 .admin-login h3 {

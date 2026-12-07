@@ -45,7 +45,7 @@ frontend/
   css/style.css       Estilos responsivos
   js/app.js           Catálogo, filtros, carrinho, checkout e administração
   js/data.js          Produtos iniciais e configurações do frontend
-  images/             Fotos locais usadas pela loja
+  images/             Fotos locais e logo da loja
 frontend/assets/images/
                       Ilustrações locais dos produtos Aquavibe
 package.json          Dependências Node e comando de desenvolvimento
