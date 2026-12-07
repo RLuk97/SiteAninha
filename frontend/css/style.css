@@ -701,7 +701,6 @@ h1, h2, h3, h4, h5, h6 {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 20px;
-  align-items: start;
 }
 
 .product-card {
@@ -792,6 +791,7 @@ h1, h2, h3, h4, h5, h6 {
 .product-info h3 {
   font-size: 15px;
   line-height: 1.35;
+  min-height: 2.7em;
   margin-bottom: 8px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
