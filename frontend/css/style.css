@@ -149,6 +149,10 @@ h1, h2, h3, h4, h5, h6 {
   text-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
 }
 
+.header:not(.scrolled) .logo-icon {
+  filter: brightness(0) invert(1);
+}
+
 .header:not(.scrolled) .logo-text span {
   color: rgba(255, 255, 255, 0.92);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
@@ -166,6 +170,10 @@ h1, h2, h3, h4, h5, h6 {
 .header.scrolled .btn-icon {
   color: var(--text);
   text-shadow: none;
+}
+
+.header.scrolled .logo-icon {
+  filter: none;
 }
 
 .header.scrolled .logo-text span {
@@ -187,13 +195,11 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .logo-icon {
-  width: 60px;
-  height: 42px;
-  flex: 0 0 60px;
-  padding: 3px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.9);
+  width: 68px;
+  height: 44px;
+  flex: 0 0 68px;
   object-fit: contain;
+  transition: filter 0.3s ease;
 }
 
 .logo-text h1 {
