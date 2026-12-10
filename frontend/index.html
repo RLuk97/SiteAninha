@@ -298,7 +298,8 @@
         <div class="footer-links">
           <h4>Atendimento</h4>
           <a href="https://wa.me/5592984663068">WhatsApp</a>
-          <a href="#">Política de Entrega</a>
+          <a href="/politicas.html#entrega">Entrega e trocas</a>
+          <a href="/politicas.html#privacidade">Privacidade</a>
         </div>
       </div>
       
@@ -413,12 +414,13 @@
         </div>
         
         <div class="checkout-info">
-          <p>ℹ️ Ao finalizar, seu pedido será registrado para acompanhamento da consultora e você será redirecionado ao WhatsApp.</p>
+          <p>ℹ️ Ao finalizar, seu pedido será registrado e você será redirecionado ao WhatsApp para confirmar disponibilidade, entrega e pagamento. O site não processa pagamentos online.</p>
         </div>
         <div class="form-check checkout-data-consent">
           <input type="checkbox" id="checkoutDataConsent" required>
           <label for="checkoutDataConsent">Autorizo guardar meus dados de contato e entrega para processar e acompanhar este pedido. Eles ficarão no painel da consultora até serem removidos. A localização GPS só será guardada se eu a solicitar e autorizar.</label>
         </div>
+        <p class="checkout-privacy-link">Consulte nossa <a href="/politicas.html#privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
         
         <button type="submit" id="checkoutSubmitButton" class="btn-primary btn-whatsapp">
           💬 Enviar Pedido pelo WhatsApp
@@ -466,7 +468,7 @@
             <div class="admin-orders-heading">
               <div>
                 <h4 id="adminOrdersTitle">Pedidos</h4>
-                <p>Pedidos carregados em blocos de 100. O estoque precisa ser ajustado manualmente ao confirmar a venda.</p>
+                <p>Pedidos carregados em blocos de 100. Ao receber um pedido, as unidades ficam reservadas por 1 hora; a confirmação baixa o estoque.</p>
               </div>
               <button type="button" class="btn-secondary" onclick="loadAdminOrders()">Atualizar</button>
             </div>

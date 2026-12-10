@@ -975,6 +975,11 @@ function renderAdminOrders() {
     const dateLabel = Number.isFinite(orderDate.getTime())
       ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(orderDate)
       : 'Data indisponível';
+    const reservationLabel = order.status === 'received'
+      ? order.reservationExpired
+        ? 'Reserva expirada — confirme novamente a disponibilidade'
+        : `Estoque reservado até ${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(Number(order.reservationExpiresAt))}`
+      : '';
     const whatsappPhone = normalizeWhatsAppPhone(order.customerPhone);
     const whatsappUrl = buildOrderStatusWhatsAppUrl(order);
     const address = [
@@ -999,6 +1004,7 @@ function renderAdminOrders() {
           <div>
             <div class="admin-order-number">${escapeHtml(order.orderNumber)}</div>
             <div class="admin-order-date">${escapeHtml(dateLabel)}</div>
+            ${reservationLabel ? `<div class="admin-order-date">${escapeHtml(reservationLabel)}</div>` : ''}
           </div>
           <div class="admin-order-actions">
             <select class="admin-order-status" data-order-id="${escapeHtml(order.id)}"
@@ -1067,6 +1073,12 @@ async function updateAdminOrderStatus(select) {
     if (orderIndex !== -1) adminOrders[orderIndex] = data.item;
     renderAdminOrders();
     showNotification(`Status atualizado: ${ORDER_STATUS_LABELS[data.item.status] || data.item.status}.`);
+    try {
+      await refreshProductsAfterOrderChange();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Erro inesperado';
+      showNotification(`Status atualizado, mas não foi possível atualizar o estoque exibido: ${message}`, 'warning');
+    }
   } catch (error) {
     select.value = previousStatus;
     const message = error instanceof Error ? error.message : 'Erro inesperado';
@@ -1093,10 +1105,30 @@ async function deleteAdminOrder(orderId) {
     adminOrders = adminOrders.filter(item => item.id !== orderId);
     renderAdminOrders();
     showNotification(`Pedido ${order.orderNumber} excluído.`);
+    try {
+      await refreshProductsAfterOrderChange();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Erro inesperado';
+      showNotification(`Pedido excluído, mas não foi possível atualizar o estoque exibido: ${message}`, 'warning');
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Erro inesperado';
     showNotification(message, 'error');
   }
+}
+
+async function refreshProductsAfterOrderChange() {
+  const response = await fetch('/api/products');
+  const data = await response.json();
+  if (!response.ok || !data?.ok || !Array.isArray(data.items)) {
+    throw new Error(data?.message || 'Falha ao carregar o catálogo.');
+  }
+  products = data.items;
+  saveProducts();
+  renderProducts();
+  renderNewArrivals();
+  updateAdminStats();
+  renderAdminProducts();
 }
 
 function showAddProductForm() {
@@ -1137,7 +1169,7 @@ function editProduct(productId) {
   document.getElementById('productName').value = product.name;
   document.getElementById('productDesc').value = product.description;
   document.getElementById('productPrice').value = product.price;
-  document.getElementById('productStock').value = product.stock;
+  document.getElementById('productStock').value = product.physicalStock ?? product.stock;
   document.getElementById('productCategory').value = product.category;
   document.getElementById('productBrand').value = product.brand;
   document.getElementById('productImage').value = product.image;

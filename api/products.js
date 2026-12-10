@@ -1,6 +1,7 @@
 export const config = { runtime: 'nodejs' };
 import { neon } from '@neondatabase/serverless';
 import { requireAdmin } from './_lib/adminAuth.js';
+import { ensureOrdersTable } from './_lib/orderSchema.js';
 const sql = neon(process.env.DATABASE_URL);
 
 const seedProducts = [
@@ -55,25 +56,42 @@ function normalizeRows(result) {
 async function selectProducts() {
   const result = await sql`
     SELECT
-      id,
-      name,
-      description,
-      price,
-      stock,
-      category,
-      brand,
-      image,
-      is_available AS "isAvailable",
-      created_at AS "createdAt",
-      updated_at AS "updatedAt"
-    FROM products
-    ORDER BY created_at DESC
+      product.id,
+      product.name,
+      product.description,
+      product.price,
+      product.stock AS "physicalStock",
+      GREATEST(
+        product.stock - COALESCE(SUM((item->>'quantity')::INTEGER), 0),
+        0
+      )::INTEGER AS stock,
+      COALESCE(SUM((item->>'quantity')::INTEGER), 0)::INTEGER AS "reservedStock",
+      product.category,
+      product.brand,
+      product.image,
+      (
+        product.is_available
+        AND product.stock - COALESCE(SUM((item->>'quantity')::INTEGER), 0) > 0
+      ) AS "isAvailable",
+      product.created_at AS "createdAt",
+      product.updated_at AS "updatedAt"
+    FROM products AS product
+    LEFT JOIN order_stock_reservations AS reservation
+      ON reservation.status = 'active' AND reservation.expires_at > ${Date.now()}
+    LEFT JOIN orders AS reserved_order
+      ON reserved_order.id = reservation.order_id AND reserved_order.status = 'received'
+    LEFT JOIN LATERAL jsonb_array_elements(
+      CASE WHEN reserved_order.id IS NULL THEN '[]'::jsonb ELSE reservation.items END
+    ) AS item ON item->>'productId' = product.id
+    GROUP BY product.id
+    ORDER BY product.created_at DESC
   `;
   return normalizeRows(result);
 }
 
 async function listProducts() {
   await ensureTable();
+  await ensureOrdersTable(sql);
   const rows = await selectProducts();
   if (rows.length === 0) {
     for (const p of seedProducts) {
@@ -166,7 +184,16 @@ export default async function handler(req, res) {
         INSERT INTO products (id, name, description, price, stock, category, brand, image, is_available, created_at, updated_at)
         VALUES (${newItem.id}, ${newItem.name}, ${newItem.description}, ${newItem.price}, ${newItem.stock}, ${newItem.category}, ${newItem.brand}, ${newItem.image}, ${newItem.isAvailable}, ${newItem.createdAt}, ${newItem.updatedAt})
       `;
-      res.status(201).json({ ok: true, item: newItem });
+      res.status(201).json({
+        ok: true,
+        item: {
+          ...newItem,
+          physicalStock: newItem.stock,
+          stock: Math.max(0, newItem.stock),
+          reservedStock: 0,
+          isAvailable: newItem.isAvailable && newItem.stock > 0,
+        },
+      });
       return;
     } catch {
       res.status(500).json({ ok: false, message: 'Falha ao criar produto' });
@@ -183,9 +210,20 @@ export default async function handler(req, res) {
     try {
       const data = await parseJson(req);
       await ensureTable();
+      await ensureOrdersTable(sql);
       const updatedAt = Date.now();
       const result = await sql`
-        UPDATE products SET
+        WITH reservation_totals AS (
+          SELECT COALESCE(SUM((item->>'quantity')::INTEGER), 0) AS reserved
+          FROM order_stock_reservations AS reservation
+          JOIN orders AS reserved_order ON reserved_order.id = reservation.order_id
+          CROSS JOIN LATERAL jsonb_array_elements(reservation.items) AS item
+          WHERE reservation.status = 'active'
+            AND reservation.expires_at > ${updatedAt}
+            AND reserved_order.status = 'received'
+            AND item->>'productId' = ${id}
+        )
+        UPDATE products AS product SET
           name = ${data.name},
           description = ${data.description},
           price = ${data.price},
@@ -193,25 +231,44 @@ export default async function handler(req, res) {
           category = ${data.category},
           brand = ${data.brand},
           image = ${data.image},
-          is_available = ${!!data.isAvailable},
+          is_available = CASE
+            WHEN ${data.stock} <= reservation_totals.reserved AND ${!!data.isAvailable} = FALSE
+              THEN product.is_available
+            ELSE ${!!data.isAvailable}
+          END,
           updated_at = ${updatedAt}
-        WHERE id = ${id}
+        FROM reservation_totals
+        WHERE product.id = ${id}
+          AND ${data.stock} >= reservation_totals.reserved
         RETURNING
-          id,
-          name,
-          description,
-          price,
-          stock,
-          category,
-          brand,
-          image,
-          is_available AS "isAvailable",
-          created_at AS "createdAt",
-          updated_at AS "updatedAt"
+          product.id,
+          product.name,
+          product.description,
+          product.price,
+          product.stock AS "physicalStock",
+          GREATEST(product.stock - reservation_totals.reserved, 0)::INTEGER AS stock,
+          reservation_totals.reserved::INTEGER AS "reservedStock",
+          product.category,
+          product.brand,
+          product.image,
+          (
+            product.is_available
+            AND product.stock - reservation_totals.reserved > 0
+          ) AS "isAvailable",
+          product.created_at AS "createdAt",
+          product.updated_at AS "updatedAt"
       `;
       const rows = normalizeRows(result);
       if (!rows.length) {
-        res.status(404).json({ ok: false, message: 'Produto não encontrado' });
+        const existing = await sql`SELECT id FROM products WHERE id = ${id} LIMIT 1`;
+        if (!normalizeRows(existing).length) {
+          res.status(404).json({ ok: false, message: 'Produto não encontrado' });
+          return;
+        }
+        res.status(409).json({
+          ok: false,
+          message: 'O estoque não pode ser reduzido abaixo da quantidade reservada em pedidos pendentes.',
+        });
         return;
       }
       res.status(200).json({ ok: true, item: rows[0] });
@@ -235,14 +292,36 @@ export default async function handler(req, res) {
     }
     try {
       await ensureTable();
+      await ensureOrdersTable(sql);
       const result = await sql`
         DELETE FROM products
         WHERE id = ${id}
+          AND NOT EXISTS (
+            SELECT 1
+            FROM order_stock_reservations AS reservation
+            JOIN orders AS reserved_order ON reserved_order.id = reservation.order_id
+            CROSS JOIN LATERAL jsonb_array_elements(reservation.items) AS item
+            WHERE item->>'productId' = products.id
+              AND reserved_order.status <> 'cancelled'
+              AND (
+                reservation.status = 'committed'
+                OR (reservation.status = 'active'
+                  AND reservation.expires_at > ${Date.now()})
+              )
+          )
         RETURNING id
       `;
       const rows = normalizeRows(result);
       if (!rows.length) {
-        res.status(404).json({ ok: false, message: 'Produto não encontrado' });
+        const existing = await sql`SELECT id FROM products WHERE id = ${id} LIMIT 1`;
+        if (!normalizeRows(existing).length) {
+          res.status(404).json({ ok: false, message: 'Produto não encontrado' });
+          return;
+        }
+        res.status(409).json({
+          ok: false,
+          message: 'Não é possível excluir um produto vinculado a pedidos reservados ou confirmados.',
+        });
         return;
       }
       res.status(200).json({ ok: true });

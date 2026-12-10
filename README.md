@@ -14,6 +14,7 @@ Catálogo responsivo de produtos de beleza Natura, Avon e O Boticário. O client
 - Checkout via WhatsApp com produtos, quantidades, valores, endereço e forma de pagamento.
 - Consulta de CEP pelo ViaCEP para sugerir o endereço.
 - Link do endereço no Google Maps e opção de incluir a localização atual, somente após autorização do cliente.
+- Página pública com informações de entrega, trocas e privacidade.
 
 ## Tecnologias e serviços
 
@@ -42,6 +43,7 @@ backend/
   requirements.txt    Dependências do backend Flask legado
 frontend/
   index.html          Página e formulários da loja
+  politicas.html      Informações públicas de entrega, trocas e privacidade
   css/style.css       Estilos responsivos
   js/app.js           Catálogo, filtros, carrinho, checkout e administração
   js/data.js          Produtos iniciais e configurações do frontend
@@ -150,15 +152,15 @@ O frontend aguarda o upload da imagem antes de salvar o produto. Se o upload fal
 5. No checkout, o CEP pode preencher rua, bairro e cidade. O cliente confirma o endereço e informa o número.
 6. O cliente precisa autorizar o armazenamento dos dados de contato e entrega para registrar o pedido. A localização só é armazenada quando ele a solicita e concede permissão.
 7. Ao finalizar, o servidor valida disponibilidade e preços atuais, registra o pedido e devolve um número. Só então o site abre o WhatsApp com esse número e os valores confirmados. Se o registro falhar, o carrinho permanece intacto para nova tentativa.
-8. A consultora acompanha e atualiza os pedidos no painel administrativo. O cliente não precisa criar conta; o estoque do catálogo não é alterado automaticamente e deve ser ajustado pela consultora quando confirmar a venda.
+8. A consultora acompanha e atualiza os pedidos no painel administrativo. Ao receber o pedido, as unidades são reservadas por uma hora; ao confirmar, são baixadas do estoque. Cancelamentos liberam reservas e cancelamentos após confirmação devolvem as unidades.
 
 ## Administração e segurança
 
-O acesso administrativo fica no próprio site, pelo botão **Área Admin**. O painel é dividido nas abas **Pedidos** (busca, filtros, atualização de status, atalho manual para WhatsApp e exclusão) e **Produtos** (resumo do estoque, cadastro, edição e remoção). A consultora carrega o histórico completo de pedidos em páginas de até 100 registros. Cada pedido oferece um atalho para abrir o WhatsApp do cliente com uma mensagem sobre o status atual já preenchida; a consultora revisa e envia manualmente, sem integração paga com a API do WhatsApp. Os pedidos são mantidos até serem removidos pela consultora; não há expiração automática. O cliente não precisa de conta e acompanha o pedido pelo WhatsApp.
+O acesso administrativo fica no próprio site, pelo botão **Área Admin**. O painel é dividido nas abas **Pedidos** (busca, filtros, atualização de status, atalho manual para WhatsApp e exclusão) e **Produtos** (resumo do estoque, cadastro, edição e remoção). A consultora carrega o histórico completo de pedidos em páginas de até 100 registros. Cada pedido oferece um atalho para abrir o WhatsApp do cliente com uma mensagem sobre o status atual já preenchida; a consultora revisa e envia manualmente, sem integração paga com a API do WhatsApp. As reservas vencem após uma hora, mas o histórico dos pedidos permanece até a remoção; pedidos recebidos vencidos precisam passar por nova validação de estoque para confirmação. Pedidos confirmados devem ser cancelados antes de excluídos, para que o estoque seja devolvido corretamente. O cliente não precisa de conta e acompanha o pedido pelo WhatsApp.
 
 A autenticação é validada pelo servidor; operações de escrita no catálogo, upload de imagens e rotas administrativas de pedidos exigem uma sessão assinada. O cookie é `HttpOnly`, `SameSite=Strict`, tem validade de oito horas e é marcado `Secure` em produção. O endpoint público de criação de pedido valida o consentimento, os dados e os produtos/preços no banco. As rotas de leitura do catálogo permanecem públicas para os clientes.
 
-O nome, telefone, CEP, endereço, itens, pagamento, status e horário do consentimento ficam no banco para processar o pedido. Coordenadas GPS só são armazenadas se o cliente solicitar a localização e autorizar o navegador. Os dados ficam disponíveis apenas no painel protegido e podem ser removidos manualmente pela consultora. O estoque do catálogo não é reservado nem deduzido automaticamente.
+O nome, telefone, CEP, endereço, itens, pagamento, status e horário do consentimento ficam no banco para processar o pedido. Coordenadas GPS só são armazenadas se o cliente solicitar a localização e autorizar o navegador. Os dados ficam disponíveis apenas no painel protegido e podem ser removidos manualmente pela consultora. O catálogo apresenta apenas o estoque disponível após descontar reservas ativas; quando não há unidades disponíveis, o produto aparece como esgotado.
 
 Configure `ADMIN_USER`, `ADMIN_PASS` e `ADMIN_SESSION_SECRET` nos ambientes Development, Preview e Production da Vercel antes de usar a área administrativa. Sem essas variáveis, o login e as operações administrativas ficam indisponíveis. Como uma versão anterior do frontend continha credenciais padrão, substitua a senha administrativa por uma nova antes de ativar o painel protegido. Nunca reutilize ou publique o segredo de sessão.
 
