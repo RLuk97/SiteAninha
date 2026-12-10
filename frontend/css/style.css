@@ -1689,6 +1689,19 @@ h1, h2, h3, h4, h5, h6 {
 /* Admin Modal */
 .admin-modal {
   max-width: 900px;
+  overflow: hidden;
+}
+
+.admin-modal .admin-login {
+  max-height: calc(90vh - 80px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.admin-modal .admin-panel {
+  max-height: calc(90vh - 60px);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 
 .admin-login {
